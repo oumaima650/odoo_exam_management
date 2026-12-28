@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Vue liste -->
+    <record id="view_exam_exam_list" model="ir.ui.view">
+        <field name="name">exam.exam.list</field>
+        <field name="model">exam.exam</field>
+        <field name="arch" type="xml">
+            <list string="Examens">
+                <field name="name"/>
+                <field name="session_id"/>
+                <field name="subject_id"/>
+                <field name="exam_type"/>
+                <field name="duration" widget="float_time"/>
+                <field name="responsible_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire -->
+    <record id="view_exam_exam_form" model="ir.ui.view">
+        <field name="name">exam.exam.form</field>
+        <field name="model">exam.exam</field>
+        <field name="arch" type="xml">
+            <form string="Examen">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="session_id"/>
+                            <field name="subject_id"/>
+                            <field name="semester"/>
+                        </group>
+                        <group>
+                            <field name="exam_type"/>
+                            <field name="duration" widget="float_time"/>
+                            <field name="responsible_id"/>
+                        </group>
+                    </group>
+                    <group string="Groupes concernés">
+                        <field name="group_ids" widget="many2many_tags"
+                               options="{'no_create': True}"/>
+                    </group>
+                    <notebook>
+                        <page string="Consignes">
+                            <field name="consignes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue recherche -->
+    <record id="view_exam_exam_search" model="ir.ui.view">
+        <field name="name">exam.exam.search</field>
+        <field name="model">exam.exam</field>
+        <field name="arch" type="xml">
+            <search string="Examens">
+                <field name="name"/>
+                <field name="session_id"/>
+                <field name="subject_id"/>
+                <field name="responsible_id"/>
+                <filter name="filter_normal" string="Examen normal"
+                        domain="[('exam_type', '=', 'normal')]"/>
+                <filter name="filter_rattrapage" string="Rattrapage"
+                        domain="[('exam_type', '=', 'rattrapage')]"/>
+                <group>
+                    <filter name="group_session" string="Session"
+                            domain="[]" context="{'group_by': 'session_id'}"/>
+                    <filter name="group_subject" string="Matière"
+                            domain="[]" context="{'group_by': 'subject_id'}"/>
+                    <filter name="group_semester" string="Semestre"
+                            domain="[]" context="{'group_by': 'semester'}"/>
+                    <filter name="group_exam_type" string="Type"
+                            domain="[]" context="{'group_by': 'exam_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_exam_exam" model="ir.actions.act_window">
+        <field name="name">Examens</field>
+        <field name="res_model">exam.exam</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez votre premier examen.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_exam_exam"
+              name="Examens"
+              parent="menu_exam_root"
+              action="action_exam_exam"
+              sequence="60"/>
+
+</odoo>
