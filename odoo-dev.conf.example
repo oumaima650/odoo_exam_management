@@ -1,0 +1,8 @@
+[options]
+db_host = localhost
+db_port = 5432
+db_user = odoo
+db_password = CHANGER_MOI
+addons_path = C:\Program Files\Odoo 20.0.20261021\server\odoo\addons,d:\odoo_exam_management\custom_addons
+data_dir = d:\odoo_exam_management\odoo-data
+http_port = 8070

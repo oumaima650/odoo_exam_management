@@ -1,0 +1,23 @@
+# -*- coding: utf-8 -*-
+{
+    "name": "Gestion des examens",
+    "version": "1.0.0",
+    "category": "Education",
+    "author": "Universite Abdelmalek Essaadi - ENSA",
+    "summary": "Gestion et planification des examens",
+    "description": """
+Gestion des examens
+===================
+
+Module de gestion et de planification des examens pour Odoo 20 Community.
+
+Il permet de centraliser les salles, les intervenants, les epreuves et les
+sessions d'examens, de planifier les epreuves, d'affecter les salles et les
+surveillants, de detecter les conflits et de diffuser les emplois du temps.
+""",
+    "depends": ["base"],
+    "data": [],
+    "application": True,
+    "installable": True,
+    "license": "LGPL-3",
+}
