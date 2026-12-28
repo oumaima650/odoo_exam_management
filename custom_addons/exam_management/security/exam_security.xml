@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Catégorie et portée des rôles de l'application -->
+    <record id="module_category_exam_management" model="ir.module.category">
+        <field name="name">Gestion des examens</field>
+        <field name="sequence">10</field>
+    </record>
+
+    <record id="res_groups_privilege_exam" model="res.groups.privilege">
+        <field name="name">Gestion des examens</field>
+        <field name="sequence">1</field>
+        <field name="category_id" ref="module_category_exam_management"/>
+    </record>
+
+    <!-- Rôle Surveillant : consultation uniquement -->
+    <record id="group_exam_supervisor" model="res.groups">
+        <field name="name">Surveillant</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_exam"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Peut consulter les salles, les intervenants et ses surveillances affectées.</field>
+    </record>
+
+    <!-- Rôle Responsable : gestion complète -->
+    <record id="group_exam_manager" model="res.groups">
+        <field name="name">Responsable</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_exam"/>
+        <field name="implied_ids" eval="[(4, ref('group_exam_supervisor'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Gère les salles, les intervenants, les examens et la planification.</field>
+    </record>
+
+</odoo>

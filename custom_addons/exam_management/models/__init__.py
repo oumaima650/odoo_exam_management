@@ -1,3 +1,5 @@
 # -*- coding: utf-8 -*-
 from . import exam_room
 from . import exam_supervisor
+from . import exam_subject
+from . import exam_group
