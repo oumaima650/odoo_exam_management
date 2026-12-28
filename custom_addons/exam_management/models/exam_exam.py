@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class ExamExam(models.Model):
@@ -23,6 +23,12 @@ class ExamExam(models.Model):
     group_ids = fields.Many2many(
         comodel_name="exam.group",
         string="Groupes",
+    )
+    effectif = fields.Integer(
+        string="Effectif",
+        compute="_compute_effectif",
+        store=True,
+        readonly=True,
     )
     semester = fields.Selection(
         selection=[
@@ -50,10 +56,28 @@ class ExamExam(models.Model):
         required=True,
         default="normal",
     )
+    date = fields.Date(string="Date")
+    hour_start = fields.Float(string="Heure de début")
     duration = fields.Float(string="Durée (heures)")
+    hour_end = fields.Float(
+        string="Heure de fin",
+        compute="_compute_hour_end",
+        store=True,
+        readonly=True,
+    )
     responsible_id = fields.Many2one(
         comodel_name="exam.supervisor",
         string="Responsable",
         ondelete="set null",
     )
     consignes = fields.Text(string="Consignes")
+
+    @api.depends("hour_start", "duration")
+    def _compute_hour_end(self):
+        for record in self:
+            record.hour_end = (record.hour_start or 0.0) + (record.duration or 0.0)
+
+    @api.depends("group_ids.effectif")
+    def _compute_effectif(self):
+        for record in self:
+            record.effectif = sum(record.group_ids.mapped("effectif"))

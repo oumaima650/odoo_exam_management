@@ -28,22 +28,35 @@ notifier les intervenants.
 odoo_exam_management/
 ├── odoo-dev.conf.example          # Modèle de configuration de développement
 ├── odoo-dev.cmd                   # Lanceur de l'instance de développement
+├── README.md
 └── custom_addons/
     └── exam_management/           # Le module Odoo
         ├── __init__.py
         ├── __manifest__.py
         ├── models/
-        │   └── __init__.py
+        │   ├── __init__.py
+        │   ├── exam_room.py           # Salles et indisponibilités
+        │   ├── exam_supervisor.py     # Intervenants et indisponibilités
+        │   ├── exam_subject.py        # Matières
+        │   ├── exam_group.py          # Groupes d'étudiants
+        │   ├── exam_session.py        # Sessions et créneaux horaires
+        │   └── exam_exam.py           # Examens (épreuves)
         ├── views/
+        │   ├── exam_room_views.xml
+        │   ├── exam_supervisor_views.xml
+        │   ├── exam_subject_views.xml
+        │   ├── exam_group_views.xml
+        │   ├── exam_session_views.xml
+        │   └── exam_exam_views.xml
         ├── security/
-        │   └── ir.model.access.csv
-        ├── data/
-        ├── report/
-        ├── static/
-        │   └── description/
+        │   ├── exam_security.xml      # Catégorie, portée et rôles
+        │   └── ir.access.csv          # Règles d'accès
         └── tests/
             └── __init__.py
 ```
+
+> **Note Odoo 20** : le fichier de droits s'appelle `ir.access.csv`
+> (`ir.model.access` a été remplacé par `ir.access` dans Odoo 20).
 
 ## Installation (environnement de développement)
 
@@ -73,13 +86,52 @@ En ligne de commande :
 odoo-dev.cmd -i exam_management --stop-after-init
 ```
 
+Mise à jour du module après une modification :
+
+```
+odoo-dev.cmd -u exam_management --stop-after-init
+```
+
 ## Dépendances du module
 
 Le module ne dépend que de `base` (aucune dépendance inutile).
 
+## Fonctionnalités implémentées
+
+| Objet | Modèle | Contenu |
+|---|---|---|
+| Salles | `exam.room` | nom, code unique, capacité, type, état, périodes d'indisponibilité |
+| Intervenants | `exam.supervisor` | nom, matricule unique, e-mail, département, type, statut, utilisateur Odoo, limites de surveillance (par jour / par période), indisponibilités |
+| Matières | `exam.subject` | intitulé, code unique |
+| Groupes | `exam.group` | groupe, filière, niveau, effectif |
+| Sessions | `exam.session` | intitulé, dates de début et de fin |
+| Créneaux horaires | `exam.slot` | libellé, heures de début/fin, rattaché à une session |
+| Examens | `exam.exam` | intitulé, session, matière, groupes, semestre, type, durée, responsable, consignes |
+
+**Calculs automatiques sur les examens** (`exam.exam`) :
+
+- **Effectif** = somme des effectifs des groupes sélectionnés.
+- **Heure de fin** = heure de début + durée.
+
+**Rôles et droits** :
+
+- `Surveillant` — consultation (lecture seule).
+- `Responsable` — gestion complète (création, modification, suppression).
+
 ## Statut
 
 - **Phase 0 — Préparation de l'environnement et initialisation du module** : terminée.
+- **1.1 Gestion des salles** : terminée.
+- **1.2 Gestion des intervenants** : terminée.
+- **1.3 Rôles et droits** : terminée.
+- **1.4 Interface (listes, formulaires, menus)** : terminée.
+- **2.1 Matières et groupes** : terminée.
+- **2.2 Sessions et créneaux** : terminée.
+- **2.3 Fiche examen** : terminée.
+- **2.4 Calculs automatiques** : terminée.
+
+À venir : planification des examens et détection des conflits, affectation
+manuelle/automatique des salles et surveillants, emplois du temps, notifications.
 
 ## Licence
 

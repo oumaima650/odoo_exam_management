@@ -10,8 +10,11 @@
                 <field name="name"/>
                 <field name="session_id"/>
                 <field name="subject_id"/>
+                <field name="date"/>
+                <field name="hour_start" widget="float_time"/>
+                <field name="hour_end" widget="float_time"/>
                 <field name="exam_type"/>
-                <field name="duration" widget="float_time"/>
+                <field name="effectif"/>
                 <field name="responsible_id"/>
             </list>
         </field>
@@ -33,8 +36,12 @@
                         </group>
                         <group>
                             <field name="exam_type"/>
-                            <field name="duration" widget="float_time"/>
                             <field name="responsible_id"/>
+                            <field name="date"/>
+                            <field name="hour_start" widget="float_time"/>
+                            <field name="duration" widget="float_time"/>
+                            <field name="hour_end" widget="float_time"/>
+                            <field name="effectif"/>
                         </group>
                     </group>
                     <group string="Groupes concernés">
