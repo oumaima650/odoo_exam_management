@@ -19,6 +19,7 @@ surveillants, de detecter les conflits et de diffuser les emplois du temps.
     "data": [
         "security/ir.access.csv",
         "views/exam_room_views.xml",
+        "views/exam_supervisor_views.xml",
     ],
     "application": True,
     "installable": True,

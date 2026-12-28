@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Vue liste -->
+    <record id="view_exam_supervisor_list" model="ir.ui.view">
+        <field name="name">exam.supervisor.list</field>
+        <field name="model">exam.supervisor</field>
+        <field name="arch" type="xml">
+            <list string="Intervenants">
+                <field name="matricule"/>
+                <field name="name"/>
+                <field name="department"/>
+                <field name="supervisor_type"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'active'"
+                       decoration-muted="status == 'inactive'"/>
+                <field name="max_per_day"/>
+                <field name="user_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire -->
+    <record id="view_exam_supervisor_form" model="ir.ui.view">
+        <field name="name">exam.supervisor.form</field>
+        <field name="model">exam.supervisor</field>
+        <field name="arch" type="xml">
+            <form string="Intervenant">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="matricule"/>
+                            <field name="email" widget="email"/>
+                            <field name="user_id"/>
+                        </group>
+                        <group>
+                            <field name="department"/>
+                            <field name="supervisor_type"/>
+                            <field name="status"/>
+                        </group>
+                    </group>
+                    <group string="Limites de surveillance">
+                        <field name="max_per_day"/>
+                        <field name="max_per_period"/>
+                    </group>
+                    <notebook>
+                        <page string="Indisponibilités">
+                            <field name="unavailability_ids">
+                                <list editable="bottom">
+                                    <field name="date_start"/>
+                                    <field name="date_end"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue recherche -->
+    <record id="view_exam_supervisor_search" model="ir.ui.view">
+        <field name="name">exam.supervisor.search</field>
+        <field name="model">exam.supervisor</field>
+        <field name="arch" type="xml">
+            <search string="Intervenants">
+                <field name="name"/>
+                <field name="matricule"/>
+                <field name="department"/>
+                <filter name="filter_active" string="Actifs"
+                        domain="[('status', '=', 'active')]"/>
+                <filter name="filter_inactive" string="Inactifs"
+                        domain="[('status', '=', 'inactive')]"/>
+                <group>
+                    <filter name="group_department" string="Département"
+                            domain="[]" context="{'group_by': 'department'}"/>
+                    <filter name="group_supervisor_type" string="Type"
+                            domain="[]" context="{'group_by': 'supervisor_type'}"/>
+                    <filter name="group_status" string="Statut"
+                            domain="[]" context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_exam_supervisor" model="ir.actions.act_window">
+        <field name="name">Intervenants</field>
+        <field name="res_model">exam.supervisor</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez votre premier intervenant.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_exam_supervisor"
+              name="Intervenants"
+              parent="menu_exam_root"
+              action="action_exam_supervisor"
+              sequence="20"/>
+
+</odoo>
