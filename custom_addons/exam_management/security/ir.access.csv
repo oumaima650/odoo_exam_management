@@ -11,3 +11,7 @@ access_exam_subject_supervisor,exam.subject.supervisor,exam.subject,exam_managem
 access_exam_subject_manager,exam.subject.manager,exam.subject,exam_management.group_exam_manager,crud,
 access_exam_group_supervisor,exam.group.supervisor,exam.group,exam_management.group_exam_supervisor,r,
 access_exam_group_manager,exam.group.manager,exam.group,exam_management.group_exam_manager,crud,
+access_exam_session_supervisor,exam.session.supervisor,exam.session,exam_management.group_exam_supervisor,r,
+access_exam_session_manager,exam.session.manager,exam.session,exam_management.group_exam_manager,crud,
+access_exam_slot_supervisor,exam.slot.supervisor,exam.slot,exam_management.group_exam_supervisor,r,
+access_exam_slot_manager,exam.slot.manager,exam.slot,exam_management.group_exam_manager,crud,
