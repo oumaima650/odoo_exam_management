@@ -1,0 +1,68 @@
+# -*- coding: utf-8 -*-
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
+
+
+class ExamRoom(models.Model):
+    _name = "exam.room"
+    _description = "Salle d'examen"
+    _order = "code"
+
+    name = fields.Char(string="Nom de la salle", required=True)
+    code = fields.Char(string="Code", required=True)
+    capacity = fields.Integer(string="Capacité", required=True, default=0)
+    room_type = fields.Selection(
+        selection=[
+            ("classroom", "Salle classique"),
+            ("amphitheater", "Amphithéâtre"),
+            ("computer_lab", "Laboratoire informatique"),
+            ("other", "Autre"),
+        ],
+        string="Type",
+        required=True,
+        default="classroom",
+    )
+    state = fields.Selection(
+        selection=[
+            ("available", "Disponible"),
+            ("unavailable", "Indisponible"),
+        ],
+        string="État",
+        required=True,
+        default="available",
+    )
+    unavailability_ids = fields.One2many(
+        comodel_name="exam.room.unavailability",
+        inverse_name="room_id",
+        string="Périodes d'indisponibilité",
+    )
+    note = fields.Text(string="Notes")
+
+    _code_uniq = models.Constraint(
+        "UNIQUE (code)",
+        "Le code de la salle doit être unique.",
+    )
+
+
+class ExamRoomUnavailability(models.Model):
+    _name = "exam.room.unavailability"
+    _description = "Période d'indisponibilité d'une salle"
+    _order = "date_start"
+
+    room_id = fields.Many2one(
+        comodel_name="exam.room",
+        string="Salle",
+        required=True,
+        ondelete="cascade",
+    )
+    date_start = fields.Datetime(string="Début", required=True)
+    date_end = fields.Datetime(string="Fin", required=True)
+    reason = fields.Char(string="Motif")
+
+    @api.constrains("date_start", "date_end")
+    def _check_dates(self):
+        for record in self:
+            if record.date_start and record.date_end and record.date_end < record.date_start:
+                raise ValidationError(
+                    "La date de fin doit être postérieure à la date de début."
+                )

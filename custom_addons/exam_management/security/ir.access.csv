@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_exam_room_user,exam.room.user,exam.room,base.group_user,r,
+access_exam_room_manager,exam.room.manager,exam.room,base.group_system,crud,
+access_exam_room_unavailability_user,exam.room.unavailability.user,exam.room.unavailability,base.group_user,r,
+access_exam_room_unavailability_manager,exam.room.unavailability.manager,exam.room.unavailability,base.group_system,crud,

@@ -16,7 +16,10 @@ sessions d'examens, de planifier les epreuves, d'affecter les salles et les
 surveillants, de detecter les conflits et de diffuser les emplois du temps.
 """,
     "depends": ["base"],
-    "data": [],
+    "data": [
+        "security/ir.access.csv",
+        "views/exam_room_views.xml",
+    ],
     "application": True,
     "installable": True,
     "license": "LGPL-3",
