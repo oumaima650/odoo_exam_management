@@ -14,6 +14,11 @@ class ExamExam(models.Model):
         required=True,
         ondelete="restrict",
     )
+    slot_id = fields.Many2one(
+        comodel_name="exam.slot",
+        string="Créneau",
+        ondelete="set null",
+    )
     subject_id = fields.Many2one(
         comodel_name="exam.subject",
         string="Matière",
@@ -28,6 +33,11 @@ class ExamExam(models.Model):
     group_ids = fields.Many2many(
         comodel_name="exam.group",
         string="Groupes",
+    )
+    room_line_ids = fields.One2many(
+        comodel_name="exam.exam.room",
+        inverse_name="exam_id",
+        string="Salles affectées",
     )
     effectif = fields.Integer(
         string="Effectif",
@@ -107,3 +117,32 @@ class ExamExam(models.Model):
     def _compute_effectif(self):
         for record in self:
             record.effectif = sum(record.group_ids.mapped("effectif"))
+
+
+class ExamExamRoom(models.Model):
+    _name = "exam.exam.room"
+    _description = "Salle affectée à un examen"
+    _order = "room_id"
+
+    exam_id = fields.Many2one(
+        comodel_name="exam.exam",
+        string="Examen",
+        required=True,
+        ondelete="cascade",
+    )
+    room_id = fields.Many2one(
+        comodel_name="exam.room",
+        string="Salle",
+        required=True,
+        ondelete="restrict",
+    )
+    student_count = fields.Integer(
+        string="Étudiants placés",
+        required=True,
+        default=0,
+    )
+
+    _exam_room_uniq = models.Constraint(
+        "UNIQUE (exam_id, room_id)",
+        "Une même salle ne peut être affectée deux fois au même examen.",
+    )

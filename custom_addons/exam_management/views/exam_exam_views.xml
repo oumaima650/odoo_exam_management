@@ -12,6 +12,7 @@
                 <field name="filiere"/>
                 <field name="niveau"/>
                 <field name="session_id"/>
+                <field name="slot_id"/>
                 <field name="subject_id"/>
                 <field name="semester"/>
                 <field name="date"/>
@@ -37,6 +38,8 @@
                             <field name="name"/>
                             <field name="code"/>
                             <field name="session_id"/>
+                            <field name="slot_id"
+                                   domain="[('session_id', '=', session_id)]"/>
                             <field name="subject_id"/>
                             <field name="semester"/>
                             <field name="filiere"/>
@@ -58,6 +61,14 @@
                                options="{'no_create': True}"/>
                     </group>
                     <notebook>
+                        <page string="Salles affectées">
+                            <field name="room_line_ids">
+                                <list editable="bottom">
+                                    <field name="room_id"/>
+                                    <field name="student_count"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Consignes">
                             <field name="consignes"/>
                         </page>
