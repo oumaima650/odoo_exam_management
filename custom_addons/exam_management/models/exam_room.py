@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from datetime import datetime, time
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
@@ -36,6 +38,11 @@ class ExamRoom(models.Model):
         inverse_name="room_id",
         string="Périodes d'indisponibilité",
     )
+    exam_line_ids = fields.One2many(
+        comodel_name="exam.exam.room",
+        inverse_name="room_id",
+        string="Examens programmés",
+    )
     note = fields.Text(string="Notes")
 
     _code_uniq = models.Constraint(
@@ -66,3 +73,43 @@ class ExamRoomUnavailability(models.Model):
                 raise ValidationError(
                     "La date de fin doit être postérieure à la date de début."
                 )
+
+
+class ExamRoomAvailability(models.TransientModel):
+    _name = "exam.room.availability"
+    _description = "Recherche de salles disponibles"
+
+    date = fields.Date(string="Date")
+    slot_id = fields.Many2one(
+        comodel_name="exam.slot",
+        string="Créneau",
+    )
+    room_ids = fields.Many2many(
+        comodel_name="exam.room",
+        string="Salles disponibles",
+        compute="_compute_room_ids",
+        readonly=True,
+    )
+
+    @api.depends("date", "slot_id")
+    def _compute_room_ids(self):
+        Room = self.env["exam.room"]
+        for wizard in self:
+            domain = [("state", "=", "available")]
+            if wizard.date and wizard.slot_id:
+                occupied = self.env["exam.exam.room"].search([
+                    ("exam_id.date", "=", wizard.date),
+                    ("exam_id.slot_id", "=", wizard.slot_id.id),
+                ])
+                day_start = datetime.combine(wizard.date, time.min)
+                day_end = datetime.combine(wizard.date, time.max)
+                unavailable = self.env["exam.room.unavailability"].search([
+                    ("date_start", "<=", day_end),
+                    ("date_end", ">=", day_start),
+                ])
+                excluded = set(occupied.mapped("room_id").ids) | set(
+                    unavailable.mapped("room_id").ids
+                )
+                if excluded:
+                    domain.append(("id", "not in", list(excluded)))
+            wizard.room_ids = Room.search(domain)

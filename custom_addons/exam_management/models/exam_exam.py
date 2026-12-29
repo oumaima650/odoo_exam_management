@@ -136,6 +136,20 @@ class ExamExamRoom(models.Model):
         required=True,
         ondelete="restrict",
     )
+    exam_date = fields.Date(
+        string="Date",
+        related="exam_id.date",
+    )
+    exam_session_id = fields.Many2one(
+        comodel_name="exam.session",
+        string="Session",
+        related="exam_id.session_id",
+    )
+    exam_slot_id = fields.Many2one(
+        comodel_name="exam.slot",
+        string="Créneau",
+        related="exam_id.slot_id",
+    )
     student_count = fields.Integer(
         string="Étudiants placés",
         required=True,

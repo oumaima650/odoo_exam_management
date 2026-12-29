@@ -3,6 +3,8 @@ access_exam_room_supervisor,exam.room.supervisor,exam.room,exam_management.group
 access_exam_room_manager,exam.room.manager,exam.room,exam_management.group_exam_manager,crud,
 access_exam_room_unavailability_supervisor,exam.room.unavailability.supervisor,exam.room.unavailability,exam_management.group_exam_supervisor,r,
 access_exam_room_unavailability_manager,exam.room.unavailability.manager,exam.room.unavailability,exam_management.group_exam_manager,crud,
+access_exam_room_availability_supervisor,exam.room.availability.supervisor,exam.room.availability,exam_management.group_exam_supervisor,crud,
+access_exam_room_availability_manager,exam.room.availability.manager,exam.room.availability,exam_management.group_exam_manager,crud,
 access_exam_supervisor_supervisor,exam.supervisor.supervisor,exam.supervisor,exam_management.group_exam_supervisor,r,
 access_exam_supervisor_manager,exam.supervisor.manager,exam.supervisor,exam_management.group_exam_manager,crud,
 access_exam_supervisor_unavailability_supervisor,exam.supervisor.unavailability.supervisor,exam.supervisor.unavailability,exam_management.group_exam_supervisor,r,

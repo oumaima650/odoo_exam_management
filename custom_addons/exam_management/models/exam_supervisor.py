@@ -44,6 +44,13 @@ class ExamSupervisor(models.Model):
         inverse_name="supervisor_id",
         string="Indisponibilités",
     )
+    supervision_ids = fields.Many2many(
+        comodel_name="exam.exam.room",
+        relation="exam_exam_room_exam_supervisor_rel",
+        column1="exam_supervisor_id",
+        column2="exam_exam_room_id",
+        string="Surveillances",
+    )
     note = fields.Text(string="Notes")
 
     _matricule_uniq = models.Constraint(

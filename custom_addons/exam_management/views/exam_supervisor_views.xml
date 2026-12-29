@@ -45,6 +45,17 @@
                         <field name="max_per_period"/>
                     </group>
                     <notebook>
+                        <page string="Historique des surveillances">
+                            <field name="supervision_ids">
+                                <list>
+                                    <field name="exam_id"/>
+                                    <field name="exam_date"/>
+                                    <field name="exam_slot_id"/>
+                                    <field name="room_id"/>
+                                    <field name="student_count"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Indisponibilités">
                             <field name="unavailability_ids">
                                 <list editable="bottom">
