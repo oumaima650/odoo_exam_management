@@ -116,6 +116,36 @@ class ExamSession(models.Model):
             raise UserError("Seul un planning validé peut être publié.")
         self._log_state_change(self.state, "published")
         self.state = "published"
+        self._notify_supervisors()
+
+    # --- 8.2 : information des intervenants à la publication ------------
+
+    def _get_session_supervisors(self):
+        """Tous les intervenants affectés à un examen de la session."""
+        self.ensure_one()
+        return self.exam_ids.mapped("room_line_ids.supervisor_ids")
+
+    def _notify_supervisors(self):
+        """Envoie à chaque intervenant son planning (e-mail + notification)."""
+        self.ensure_one()
+        template = self.env.ref(
+            "exam_management.mail_template_supervisor_planning",
+            raise_if_not_found=False,
+        )
+        for supervisor in self._get_session_supervisors():
+            if template and supervisor.email:
+                template.send_mail(supervisor.id, force_send=False)
+            if supervisor.user_id:
+                self.env["mail.thread"].message_notify(
+                    model="exam.supervisor",
+                    res_id=supervisor.id,
+                    subject="Planning de surveillance publié",
+                    body=(
+                        "Le planning des examens a été publié. "
+                        "Consultez la liste de vos surveillances."
+                    ),
+                    partner_ids=supervisor.user_id.partner_id.ids,
+                )
 
     def action_reset_draft(self):
         self.ensure_one()

@@ -15,10 +15,11 @@ Il permet de centraliser les salles, les intervenants, les epreuves et les
 sessions d'examens, de planifier les epreuves, d'affecter les salles et les
 surveillants, de detecter les conflits et de diffuser les emplois du temps.
 """,
-    "depends": ["base", "web"],
+    "depends": ["base", "web", "mail"],
     "data": [
         "security/exam_security.xml",
         "security/ir.access.csv",
+        "data/exam_mail_templates.xml",
         "report/exam_planning_reports.xml",
         "views/exam_room_views.xml",
         "views/exam_supervisor_views.xml",
