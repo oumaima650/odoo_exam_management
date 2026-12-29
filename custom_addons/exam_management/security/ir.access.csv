@@ -17,9 +17,8 @@ access_exam_session_supervisor,exam.session.supervisor,exam.session,exam_managem
 access_exam_session_manager,exam.session.manager,exam.session,exam_management.group_exam_manager,crud,
 access_exam_slot_supervisor,exam.slot.supervisor,exam.slot,exam_management.group_exam_supervisor,r,
 access_exam_slot_manager,exam.slot.manager,exam.slot,exam_management.group_exam_manager,crud,
-access_exam_exam_supervisor,exam.exam.supervisor,exam.exam,exam_management.group_exam_supervisor,r,
+access_exam_exam_supervisor,exam.exam.supervisor,exam.exam,exam_management.group_exam_supervisor,r,"[('session_id.state', '=', 'published'), ('room_line_ids.supervisor_ids.user_id', '=', user.id)]"
 access_exam_exam_manager,exam.exam.manager,exam.exam,exam_management.group_exam_manager,crud,
-access_exam_exam_room_supervisor,exam.exam.room.supervisor,exam.exam.room,exam_management.group_exam_supervisor,r,
+access_exam_exam_room_supervisor,exam.exam.room.supervisor,exam.exam.room,exam_management.group_exam_supervisor,r,"[('exam_id.session_id.state', '=', 'published'), ('supervisor_ids.user_id', '=', user.id)]"
 access_exam_exam_room_manager,exam.exam.room.manager,exam.exam.room,exam_management.group_exam_manager,crud,
-access_exam_planning_history_supervisor,exam.planning.history.supervisor,exam.planning.history,exam_management.group_exam_supervisor,r,
 access_exam_planning_history_manager,exam.planning.history.manager,exam.planning.history,exam_management.group_exam_manager,crud,
