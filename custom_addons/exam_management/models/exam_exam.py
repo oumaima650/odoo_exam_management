@@ -167,6 +167,9 @@ class ExamExam(models.Model):
             # 4.3 : indisponibilités des salles et des intervenants
             exam.room_line_ids._check_room_availability()
             exam.room_line_ids._check_supervisor_availability()
+            # 4.4 : règles paramétrables (quotas, temps de repos)
+            exam.room_line_ids._check_supervisor_quota()
+            exam.room_line_ids._check_supervisor_rest()
 
 
 class ExamExamRoom(models.Model):
@@ -310,3 +313,97 @@ class ExamExamRoom(models.Model):
                         "Le surveillant %s est indisponible sur le créneau de "
                         "l'examen." % supervisor.name
                     )
+
+    def _get_rules(self):
+        """Règles paramétrables (Paramètres > Examens)."""
+        params = self.env["ir.config_parameter"].sudo()
+        return {
+            "min": params.get_int("exam_management.min_supervisors_per_room", 0),
+            "max": params.get_int("exam_management.max_supervisors_per_room", 2),
+            "max_day": params.get_int("exam_management.default_max_per_day", 0),
+            "max_period": params.get_int("exam_management.default_max_per_period", 0),
+            "rest": params.get_float("exam_management.rest_time_hours", 0.0),
+        }
+
+    @api.constrains("supervisor_ids", "room_id", "exam_id")
+    def _check_supervisors_per_room(self):
+        # 4.4 : nombre minimal et maximal de surveillants par salle
+        rules = self._get_rules()
+        for line in self:
+            count = len(line.supervisor_ids)
+            if rules["max"] and count > rules["max"]:
+                raise ValidationError(
+                    "La salle %s ne peut pas avoir plus de %s surveillant(s)."
+                    % (line.room_id.code, rules["max"])
+                )
+            if rules["min"] and count < rules["min"]:
+                raise ValidationError(
+                    "La salle %s doit avoir au moins %s surveillant(s)."
+                    % (line.room_id.code, rules["min"])
+                )
+
+    @api.constrains("supervisor_ids", "exam_id")
+    def _check_supervisor_quota(self):
+        # 4.4 : limite de surveillances par jour et par période
+        rules = self._get_rules()
+        Line = self.env["exam.exam.room"]
+        for line in self:
+            exam = line.exam_id
+            if not exam.date:
+                continue
+            for supervisor in line.supervisor_ids:
+                max_day = supervisor.max_per_day or rules["max_day"]
+                if max_day:
+                    count = Line.search_count([
+                        ("supervisor_ids", "in", [supervisor.id]),
+                        ("exam_id.date", "=", exam.date),
+                    ])
+                    if count > max_day:
+                        raise ValidationError(
+                            "%s dépasse la limite de %s surveillance(s) par jour."
+                            % (supervisor.name, max_day)
+                        )
+                max_period = supervisor.max_per_period or rules["max_period"]
+                if max_period and exam.session_id:
+                    count = Line.search_count([
+                        ("supervisor_ids", "in", [supervisor.id]),
+                        ("exam_id.session_id", "=", exam.session_id.id),
+                    ])
+                    if count > max_period:
+                        raise ValidationError(
+                            "%s dépasse la limite de %s surveillance(s) par période."
+                            % (supervisor.name, max_period)
+                        )
+
+    @api.constrains("supervisor_ids", "exam_id")
+    def _check_supervisor_rest(self):
+        # 4.4 : temps de repos minimum entre deux surveillances
+        rules = self._get_rules()
+        if not rules["rest"]:
+            return
+        Line = self.env["exam.exam.room"]
+        for line in self:
+            start, end = line.exam_id._get_time_range()
+            if start is None:
+                continue
+            for supervisor in line.supervisor_ids:
+                others = Line.search([
+                    ("id", "!=", line.id),
+                    ("supervisor_ids", "in", [supervisor.id]),
+                ])
+                for other in others:
+                    o_start, o_end = other.exam_id._get_time_range()
+                    if o_start is None:
+                        continue
+                    if o_end <= start:
+                        gap = (start - o_end).total_seconds() / 3600.0
+                    elif o_start >= end:
+                        gap = (o_start - end).total_seconds() / 3600.0
+                    else:
+                        continue  # chevauchement déjà contrôlé
+                    if gap < rules["rest"]:
+                        raise ValidationError(
+                            "%s doit disposer d'au moins %s h de repos entre deux "
+                            "surveillances (examen « %s » trop rapproché)."
+                            % (supervisor.name, rules["rest"], other.exam_id.name)
+                        )

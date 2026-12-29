@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Paramètres : règles d'affectation -->
+    <record id="res_config_settings_view_form_exam" model="ir.ui.view">
+        <field name="name">res.config.settings.form.exam.management</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Examens" name="exam_management">
+                    <block title="Règles d'affectation" name="exam_rules">
+                        <setting id="exam_min_supervisors_setting">
+                            <field name="exam_min_supervisors_per_room"/>
+                        </setting>
+                        <setting id="exam_max_supervisors_setting">
+                            <field name="exam_max_supervisors_per_room"/>
+                        </setting>
+                        <setting id="exam_default_max_per_day_setting">
+                            <field name="exam_default_max_per_day"/>
+                        </setting>
+                        <setting id="exam_default_max_per_period_setting">
+                            <field name="exam_default_max_per_period"/>
+                        </setting>
+                        <setting id="exam_rest_time_setting">
+                            <field name="exam_rest_time_hours"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_exam_config_settings" model="ir.actions.act_window">
+        <field name="name">Configuration</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'exam_management'}</field>
+    </record>
+
+    <menuitem id="menu_exam_config_settings"
+              name="Configuration"
+              parent="menu_exam_root"
+              action="action_exam_config_settings"
+              sequence="90"
+              groups="base.group_system"/>
+
+</odoo>
