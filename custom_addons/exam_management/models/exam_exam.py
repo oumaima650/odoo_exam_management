@@ -141,6 +141,10 @@ class ExamExamRoom(models.Model):
         required=True,
         default=0,
     )
+    supervisor_ids = fields.Many2many(
+        comodel_name="exam.supervisor",
+        string="Surveillants",
+    )
 
     _exam_room_uniq = models.Constraint(
         "UNIQUE (exam_id, room_id)",

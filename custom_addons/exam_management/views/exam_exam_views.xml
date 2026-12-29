@@ -66,6 +66,7 @@
                                 <list editable="bottom">
                                     <field name="room_id"/>
                                     <field name="student_count"/>
+                                    <field name="supervisor_ids" widget="many2many_tags"/>
                                 </list>
                             </field>
                         </page>
@@ -127,6 +128,21 @@
         </field>
     </record>
 
+    <!-- Vue calendrier (planning global) -->
+    <record id="view_exam_exam_calendar" model="ir.ui.view">
+        <field name="name">exam.exam.calendar</field>
+        <field name="model">exam.exam</field>
+        <field name="arch" type="xml">
+            <calendar string="Planning des examens" date_start="date" mode="month">
+                <field name="name"/>
+                <field name="session_id"/>
+                <field name="slot_id"/>
+                <field name="filiere"/>
+                <field name="niveau"/>
+            </calendar>
+        </field>
+    </record>
+
     <!-- Action -->
     <record id="action_exam_exam" model="ir.actions.act_window">
         <field name="name">Examens</field>
@@ -139,11 +155,28 @@
         </field>
     </record>
 
-    <!-- Menu -->
+    <!-- Action planning (calendrier + tableau) -->
+    <record id="action_exam_exam_planning" model="ir.actions.act_window">
+        <field name="name">Planning des examens</field>
+        <field name="res_model">exam.exam</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Planifiez vos examens : calendrier et tableau du planning global.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menus -->
     <menuitem id="menu_exam_exam"
               name="Examens"
               parent="menu_exam_root"
               action="action_exam_exam"
               sequence="60"/>
+    <menuitem id="menu_exam_planning"
+              name="Planning"
+              parent="menu_exam_root"
+              action="action_exam_exam_planning"
+              sequence="70"/>
 
 </odoo>
