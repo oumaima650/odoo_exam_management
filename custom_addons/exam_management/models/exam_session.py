@@ -1,6 +1,13 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+# 5.1 : états du planning
+PLANNING_STATES = [
+    ("draft", "Brouillon"),
+    ("validated", "Validé"),
+    ("published", "Publié"),
+]
 
 
 class ExamSession(models.Model):
@@ -16,6 +23,22 @@ class ExamSession(models.Model):
         inverse_name="session_id",
         string="Créneaux horaires",
     )
+    exam_ids = fields.One2many(
+        comodel_name="exam.exam",
+        inverse_name="session_id",
+        string="Examens",
+    )
+    state = fields.Selection(
+        selection=PLANNING_STATES,
+        string="État",
+        default="draft",
+        required=True,
+    )
+    history_ids = fields.One2many(
+        comodel_name="exam.planning.history",
+        inverse_name="session_id",
+        string="Historique des états",
+    )
     note = fields.Text(string="Notes")
 
     @api.constrains("date_start", "date_end")
@@ -26,6 +49,109 @@ class ExamSession(models.Model):
                     "La date de fin de la session doit être postérieure ou égale "
                     "à la date de début."
                 )
+
+    # --- 5.1 : workflow du planning -------------------------------------
+
+    def _check_manager_rights(self):
+        # 5.2 : seule la personne Responsable peut valider ou publier
+        if not self.env.user.has_group("exam_management.group_exam_manager"):
+            raise AccessError(
+                "Seul un Responsable est habilité à valider ou publier un planning."
+            )
+
+    def _log_state_change(self, state_from, state_to):
+        # 5.1 : tracer les changements d'état
+        self.ensure_one()
+        self.env["exam.planning.history"].create({
+            "session_id": self.id,
+            "state_from": state_from,
+            "state_to": state_to,
+        })
+
+    def _get_incomplete_reasons(self):
+        """5.2 : raisons pour lesquelles le planning n'est pas complet."""
+        self.ensure_one()
+        reasons = []
+        if not self.exam_ids:
+            reasons.append("la session ne contient aucun examen")
+        for exam in self.exam_ids:
+            problems = []
+            if not exam.date:
+                problems.append("date")
+            if not exam.slot_id:
+                problems.append("créneau")
+            if not exam.room_line_ids:
+                problems.append("salle")
+            for line in exam.room_line_ids:
+                if not line.supervisor_ids:
+                    problems.append("surveillant (salle %s)" % line.room_id.code)
+            if problems:
+                reasons.append(
+                    "examen « %s » : %s manquant(s)" % (exam.name, ", ".join(problems))
+                )
+        return reasons
+
+    def action_validate(self):
+        # 5.2 : refuser de valider un planning incomplet
+        self.ensure_one()
+        self._check_manager_rights()
+        if self.state != "draft":
+            raise UserError("Seul un planning en brouillon peut être validé.")
+        reasons = self._get_incomplete_reasons()
+        if reasons:
+            raise ValidationError(
+                "Le planning est incomplet et ne peut pas être validé :\n- %s"
+                % "\n- ".join(reasons)
+            )
+        self._log_state_change(self.state, "validated")
+        self.state = "validated"
+
+    def action_publish(self):
+        # 5.2 : publication réservée au Responsable
+        self.ensure_one()
+        self._check_manager_rights()
+        if self.state != "validated":
+            raise UserError("Seul un planning validé peut être publié.")
+        self._log_state_change(self.state, "published")
+        self.state = "published"
+
+    def action_reset_draft(self):
+        self.ensure_one()
+        self._check_manager_rights()
+        if self.state == "draft":
+            raise UserError("Le planning est déjà en brouillon.")
+        self._log_state_change(self.state, "draft")
+        self.state = "draft"
+
+
+class ExamPlanningHistory(models.Model):
+    _name = "exam.planning.history"
+    _description = "Historique des changements d'état du planning"
+    _order = "change_date desc, id desc"
+
+    session_id = fields.Many2one(
+        comodel_name="exam.session",
+        string="Session",
+        required=True,
+        ondelete="cascade",
+    )
+    state_from = fields.Selection(selection=PLANNING_STATES, string="État précédent")
+    state_to = fields.Selection(
+        selection=PLANNING_STATES,
+        string="Nouvel état",
+        required=True,
+    )
+    user_id = fields.Many2one(
+        comodel_name="res.users",
+        string="Utilisateur",
+        required=True,
+        default=lambda self: self.env.user,
+    )
+    change_date = fields.Datetime(
+        string="Date du changement",
+        required=True,
+        default=fields.Datetime.now,
+    )
 
 
 class ExamSlot(models.Model):

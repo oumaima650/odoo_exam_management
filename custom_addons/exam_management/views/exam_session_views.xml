@@ -10,6 +10,10 @@
                 <field name="name"/>
                 <field name="date_start"/>
                 <field name="date_end"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-warning="state == 'validated'"
+                       decoration-success="state == 'published'"/>
             </list>
         </field>
     </record>
@@ -20,6 +24,22 @@
         <field name="model">exam.session</field>
         <field name="arch" type="xml">
             <form string="Session">
+                <header>
+                    <button name="action_validate" type="object"
+                            string="Valider le planning" class="oe_highlight"
+                            invisible="state != 'draft'"
+                            groups="exam_management.group_exam_manager"/>
+                    <button name="action_publish" type="object"
+                            string="Publier le planning" class="oe_highlight"
+                            invisible="state != 'validated'"
+                            groups="exam_management.group_exam_manager"/>
+                    <button name="action_reset_draft" type="object"
+                            string="Remettre en brouillon"
+                            invisible="state == 'draft'"
+                            groups="exam_management.group_exam_manager"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,validated,published"/>
+                </header>
                 <sheet>
                     <group>
                         <group>
@@ -40,6 +60,26 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Examens">
+                            <field name="exam_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="date"/>
+                                    <field name="slot_id"/>
+                                    <field name="subject_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Historique" groups="exam_management.group_exam_manager">
+                            <field name="history_ids" readonly="1">
+                                <list>
+                                    <field name="change_date"/>
+                                    <field name="user_id"/>
+                                    <field name="state_from"/>
+                                    <field name="state_to"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Notes">
                             <field name="note"/>
                         </page>
@@ -56,6 +96,12 @@
         <field name="arch" type="xml">
             <search string="Sessions">
                 <field name="name"/>
+                <filter name="filter_draft" string="Brouillon"
+                        domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_validated" string="Validé"
+                        domain="[('state', '=', 'validated')]"/>
+                <filter name="filter_published" string="Publié"
+                        domain="[('state', '=', 'published')]"/>
             </search>
         </field>
     </record>
