@@ -22,3 +22,5 @@ access_exam_exam_manager,exam.exam.manager,exam.exam,exam_management.group_exam_
 access_exam_exam_room_supervisor,exam.exam.room.supervisor,exam.exam.room,exam_management.group_exam_supervisor,r,"[('exam_id.session_id.state', '=', 'published'), ('supervisor_ids.user_id', '=', user.id)]"
 access_exam_exam_room_manager,exam.exam.room.manager,exam.exam.room,exam_management.group_exam_manager,crud,
 access_exam_planning_history_manager,exam.planning.history.manager,exam.planning.history,exam_management.group_exam_manager,crud,
+access_exam_auto_assignment_manager,exam.auto.assignment.manager,exam.auto.assignment,exam_management.group_exam_manager,crud,
+access_exam_auto_assignment_line_manager,exam.auto.assignment.line.manager,exam.auto.assignment.line,exam_management.group_exam_manager,crud,

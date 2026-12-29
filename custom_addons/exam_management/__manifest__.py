@@ -26,6 +26,7 @@ surveillants, de detecter les conflits et de diffuser les emplois du temps.
         "views/exam_session_views.xml",
         "views/exam_exam_views.xml",
         "views/res_config_settings_views.xml",
+        "views/exam_auto_assign_views.xml",
     ],
     "application": True,
     "installable": True,

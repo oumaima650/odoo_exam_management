@@ -5,4 +5,5 @@ from . import exam_subject
 from . import exam_group
 from . import exam_session
 from . import exam_exam
+from . import exam_auto_assign
 from . import res_config_settings

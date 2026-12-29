@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_exam_auto_assignment_form" model="ir.ui.view">
+        <field name="name">exam.auto.assignment.form</field>
+        <field name="model">exam.auto.assignment</field>
+        <field name="arch" type="xml">
+            <form string="Affectation automatique">
+                <sheet>
+                    <group>
+                        <field name="session_id"/>
+                        <field name="summary"/>
+                    </group>
+                    <field name="line_ids" readonly="1">
+                        <list decoration-success="status == 'planned'"
+                              decoration-danger="status == 'unplanned'">
+                            <field name="exam_id"/>
+                            <field name="effectif"/>
+                            <field name="status"/>
+                            <field name="date"/>
+                            <field name="slot_id"/>
+                            <field name="room_names"/>
+                            <field name="supervisor_names"/>
+                            <field name="reason"/>
+                        </list>
+                    </field>
+                </sheet>
+                <footer>
+                    <button name="action_assign" type="object"
+                            string="Générer la proposition" class="btn-primary"/>
+                    <button string="Fermer" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_exam_auto_assignment" model="ir.actions.act_window">
+        <field name="name">Affectation automatique</field>
+        <field name="res_model">exam.auto.assignment</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_exam_auto_assignment"
+              name="Affectation automatique"
+              parent="menu_exam_root"
+              action="action_exam_auto_assignment"
+              sequence="75"
+              groups="exam_management.group_exam_manager"/>
+
+</odoo>
