@@ -24,3 +24,4 @@ access_exam_exam_room_manager,exam.exam.room.manager,exam.exam.room,exam_managem
 access_exam_planning_history_manager,exam.planning.history.manager,exam.planning.history,exam_management.group_exam_manager,crud,
 access_exam_auto_assignment_manager,exam.auto.assignment.manager,exam.auto.assignment,exam_management.group_exam_manager,crud,
 access_exam_auto_assignment_line_manager,exam.auto.assignment.line.manager,exam.auto.assignment.line,exam_management.group_exam_manager,crud,
+access_exam_notification_log_manager,exam.notification.log.manager,exam.notification.log,exam_management.group_exam_manager,crud,

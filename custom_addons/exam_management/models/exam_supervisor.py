@@ -67,6 +67,64 @@ class ExamSupervisor(models.Model):
             key=lambda l: (l.exam_id.date or date.min, l.exam_id.hour_start or 0.0)
         )
 
+    # --- 8.2 / 8.3 / 8.4 : information des intervenants -----------------
+
+    _REASON_LABELS = {
+        "published": "publié",
+        "modified": "modifié",
+    }
+    _MAIL_STATE_MAP = {
+        "sent": "sent",
+        "outgoing": "queued",
+        "exception": "failed",
+        "cancel": "failed",
+    }
+
+    @api.model
+    def _mail_log_status(self, mail):
+        """8.4 : traduit l'état d'un mail.mail en statut de journal."""
+        return self._MAIL_STATE_MAP.get(mail.state, "queued")
+
+    def _send_planning_notification(self, template, reason, session=None, note=None):
+        """8.2/8.3/8.4 : prévient l'intervenant (e-mail + notification interne)
+        puis journalise chaque envoi avec son statut."""
+        Log = self.env["exam.notification.log"].sudo()
+        session = session[:1] if session else session
+        label = self._REASON_LABELS.get(reason, reason)
+        for supervisor in self:
+            if template and supervisor.email:
+                mail_id = template.send_mail(supervisor.id, force_send=False)
+                mail = self.env["mail.mail"].browse(mail_id)
+                Log.create({
+                    "name": mail.subject or template.name,
+                    "session_id": session.id if session else False,
+                    "supervisor_id": supervisor.id,
+                    "notification_type": "email",
+                    "status": self._mail_log_status(mail),
+                    "mail_mail_id": mail.id,
+                    "reason": reason,
+                    "note": note,
+                })
+            if supervisor.user_id:
+                self.env["mail.thread"].message_notify(
+                    model="exam.supervisor",
+                    res_id=supervisor.id,
+                    subject="Planning de surveillance %s" % label,
+                    body="Votre planning de surveillance a été %s. "
+                         "Consultez la liste de vos examens." % label,
+                    partner_ids=supervisor.user_id.partner_id.ids,
+                )
+                Log.create({
+                    "name": "Notification interne - planning %s" % label,
+                    "session_id": session.id if session else False,
+                    "supervisor_id": supervisor.id,
+                    "notification_type": "internal",
+                    "status": "sent",
+                    "reason": reason,
+                    "note": note,
+                })
+        return True
+
 
 class ExamSupervisorUnavailability(models.Model):
     _name = "exam.supervisor.unavailability"

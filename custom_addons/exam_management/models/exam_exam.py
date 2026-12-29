@@ -115,6 +115,43 @@ class ExamExam(models.Model):
     )
     consignes = fields.Text(string="Consignes")
 
+    # 8.3 : champs dont la modification, sur un planning validé ou publié,
+    # doit déclencher une information des intervenants concernés
+    PLANNING_TRACKED_FIELDS = (
+        "date", "hour_start", "duration", "slot_id", "group_ids", "room_line_ids",
+    )
+
+    def write(self, vals):
+        tracked = set(vals) & set(self.PLANNING_TRACKED_FIELDS)
+        impacted_sessions = self.env["exam.session"]
+        impacted_supervisors = self.env["exam.supervisor"]
+        note = None
+        if tracked:
+            impacted_sessions = self.session_id.filtered(
+                lambda s: s.state in ("validated", "published")
+            )
+            if impacted_sessions:
+                impacted_supervisors = self.filtered(
+                    lambda e: e.session_id in impacted_sessions
+                ).room_line_ids.supervisor_ids
+                labels = [
+                    self._fields[f].string
+                    for f in self.PLANNING_TRACKED_FIELDS if f in tracked
+                ]
+                note = "Champs modifiés : %s" % ", ".join(labels)
+        res = super().write(vals)
+        if impacted_supervisors:
+            impacted_supervisors._send_planning_notification(
+                self.env.ref(
+                    "exam_management.mail_template_supervisor_change",
+                    raise_if_not_found=False,
+                ),
+                "modified",
+                session=impacted_sessions,
+                note=note,
+            )
+        return res
+
     @api.depends("hour_start", "duration")
     def _compute_hour_end(self):
         for record in self:
@@ -253,6 +290,44 @@ class ExamExamRoom(models.Model):
         "UNIQUE (exam_id, room_id)",
         "Une même salle ne peut être affectée deux fois au même examen.",
     )
+
+    # 8.3 : champs dont la modification, sur un planning validé ou publié,
+    # doit déclencher une information des intervenants concernés
+    CHANGE_TRACKED_FIELDS = ("supervisor_ids", "room_id", "student_count")
+
+    def write(self, vals):
+        tracked = set(vals) & set(self.CHANGE_TRACKED_FIELDS)
+        active = self.env["exam.exam.room"]
+        impacted_sessions = self.env["exam.session"]
+        old_supervisors = self.env["exam.supervisor"]
+        note = None
+        if tracked:
+            active = self.filtered(
+                lambda l: l.exam_session_id.state in ("validated", "published")
+            )
+            if active:
+                impacted_sessions = active.exam_session_id
+                old_supervisors = active.supervisor_ids
+                labels = [
+                    self._fields[f].string
+                    for f in self.CHANGE_TRACKED_FIELDS if f in tracked
+                ]
+                note = "Champs modifiés : %s" % ", ".join(labels)
+        res = super().write(vals)
+        if active:
+            new_supervisors = self.filtered(
+                lambda l: l.exam_session_id in impacted_sessions
+            ).supervisor_ids
+            (old_supervisors | new_supervisors)._send_planning_notification(
+                self.env.ref(
+                    "exam_management.mail_template_supervisor_change",
+                    raise_if_not_found=False,
+                ),
+                "modified",
+                session=impacted_sessions,
+                note=note,
+            )
+        return res
 
     def _get_conflicting_room_lines(self):
         """Autres lignes utilisant la même salle sur un créneau qui chevauche."""

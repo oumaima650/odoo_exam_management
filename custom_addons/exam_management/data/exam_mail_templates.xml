@@ -49,4 +49,52 @@
         </field>
     </record>
 
+    <!-- 8.3 : modèle d'e-mail de modification d'un planning validé/public -->
+    <record id="mail_template_supervisor_change" model="mail.template">
+        <field name="name">Planning de surveillance - modification</field>
+        <field name="model_id" ref="exam_management.model_exam_supervisor"/>
+        <field name="subject">Modification de votre planning de surveillance</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0; padding: 0;">
+                <p>Bonjour <t t-out="object.name"/>,</p>
+                <p>
+                    Le planning des examens a été <strong>modifié</strong>.
+                    Voici la liste actualisée de toutes vos surveillances :
+                </p>
+                <table border="1" cellpadding="5"
+                       style="border-collapse: collapse; width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Début</th>
+                            <th>Fin</th>
+                            <th>Épreuve</th>
+                            <th>Salle</th>
+                            <th>Consignes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="object._get_planning_lines()" t-as="line">
+                            <tr>
+                                <td><t t-out="line.exam_id.date"/></td>
+                                <td><t t-out="line.exam_id._float_to_time(line.exam_id.hour_start)"/></td>
+                                <td><t t-out="line.exam_id._float_to_time(line.exam_id.hour_end)"/></td>
+                                <td><t t-out="line.exam_id.name"/></td>
+                                <td><t t-out="line.room_id.code"/></td>
+                                <td><t t-out="line.exam_id.consignes or ''"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+                <p>
+                    Accéder à votre planning :
+                    <a t-att-href="'%s/web#id=%s&amp;model=exam.supervisor&amp;view_type=form' % (object.get_base_url(), object.id)">
+                        Mon planning
+                    </a>
+                </p>
+            </div>
+        </field>
+    </record>
+
 </odoo>
