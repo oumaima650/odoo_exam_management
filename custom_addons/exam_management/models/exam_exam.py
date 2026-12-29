@@ -20,6 +20,11 @@ class ExamExam(models.Model):
         required=True,
         ondelete="restrict",
     )
+    code = fields.Char(
+        string="Code",
+        related="subject_id.code",
+        store=True,
+    )
     group_ids = fields.Many2many(
         comodel_name="exam.group",
         string="Groupes",
@@ -56,6 +61,15 @@ class ExamExam(models.Model):
             ("other", "Autre"),
         ],
         string="Niveau",
+    )
+    required_room_type = fields.Selection(
+        selection=[
+            ("classroom", "Salle classique"),
+            ("amphitheater", "Amphithéâtre"),
+            ("computer_lab", "Laboratoire informatique"),
+            ("other", "Autre"),
+        ],
+        string="Type de salle requis",
     )
     exam_type = fields.Selection(
         selection=[
