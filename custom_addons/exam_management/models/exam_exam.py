@@ -45,6 +45,18 @@ class ExamExam(models.Model):
         ],
         string="Semestre",
     )
+    filiere = fields.Char(string="Filière")
+    niveau = fields.Selection(
+        selection=[
+            ("gi1", "GI1"),
+            ("gi2", "GI2"),
+            ("gi3", "GI3"),
+            ("gi4", "GI4"),
+            ("gi5", "GI5"),
+            ("other", "Autre"),
+        ],
+        string="Niveau",
+    )
     exam_type = fields.Selection(
         selection=[
             ("normal", "Examen normal"),

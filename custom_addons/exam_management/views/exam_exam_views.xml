@@ -10,6 +10,9 @@
                 <field name="name"/>
                 <field name="session_id"/>
                 <field name="subject_id"/>
+                <field name="filiere"/>
+                <field name="niveau"/>
+                <field name="semester"/>
                 <field name="date"/>
                 <field name="hour_start" widget="float_time"/>
                 <field name="hour_end" widget="float_time"/>
@@ -33,6 +36,8 @@
                             <field name="session_id"/>
                             <field name="subject_id"/>
                             <field name="semester"/>
+                            <field name="filiere"/>
+                            <field name="niveau"/>
                         </group>
                         <group>
                             <field name="exam_type"/>
@@ -64,21 +69,42 @@
         <field name="model">exam.exam</field>
         <field name="arch" type="xml">
             <search string="Examens">
-                <field name="name"/>
+                <field name="name" string="Intitulé"/>
                 <field name="session_id"/>
                 <field name="subject_id"/>
+                <field name="group_ids"/>
+                <field name="filiere"/>
+                <field name="niveau"/>
+                <field name="date"/>
                 <field name="responsible_id"/>
                 <filter name="filter_normal" string="Examen normal"
                         domain="[('exam_type', '=', 'normal')]"/>
                 <filter name="filter_rattrapage" string="Rattrapage"
                         domain="[('exam_type', '=', 'rattrapage')]"/>
+                <separator/>
+                <filter name="filter_gi1" string="GI1"
+                        domain="[('niveau', '=', 'gi1')]"/>
+                <filter name="filter_gi2" string="GI2"
+                        domain="[('niveau', '=', 'gi2')]"/>
+                <filter name="filter_gi3" string="GI3"
+                        domain="[('niveau', '=', 'gi3')]"/>
+                <filter name="filter_gi4" string="GI4"
+                        domain="[('niveau', '=', 'gi4')]"/>
+                <filter name="filter_gi5" string="GI5"
+                        domain="[('niveau', '=', 'gi5')]"/>
                 <group>
                     <filter name="group_session" string="Session"
                             domain="[]" context="{'group_by': 'session_id'}"/>
-                    <filter name="group_subject" string="Matière"
-                            domain="[]" context="{'group_by': 'subject_id'}"/>
                     <filter name="group_semester" string="Semestre"
                             domain="[]" context="{'group_by': 'semester'}"/>
+                    <filter name="group_filiere" string="Filière"
+                            domain="[]" context="{'group_by': 'filiere'}"/>
+                    <filter name="group_niveau" string="Niveau"
+                            domain="[]" context="{'group_by': 'niveau'}"/>
+                    <filter name="group_group" string="Groupe"
+                            domain="[]" context="{'group_by': 'group_ids'}"/>
+                    <filter name="group_subject" string="Matière"
+                            domain="[]" context="{'group_by': 'subject_id'}"/>
                     <filter name="group_exam_type" string="Type"
                             domain="[]" context="{'group_by': 'exam_type'}"/>
                 </group>
