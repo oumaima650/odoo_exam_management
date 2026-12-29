@@ -26,6 +26,12 @@
         <field name="model">exam.supervisor</field>
         <field name="arch" type="xml">
             <form string="Intervenant">
+                <header>
+                    <button name="%(action_report_exam_planning_supervisor)d"
+                            type="action"
+                            string="Télécharger mon planning"
+                            class="oe_highlight"/>
+                </header>
                 <sheet>
                     <group>
                         <group>

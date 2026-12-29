@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from datetime import date
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
@@ -122,6 +124,12 @@ class ExamSession(models.Model):
             raise UserError("Le planning est déjà en brouillon.")
         self._log_state_change(self.state, "draft")
         self.state = "draft"
+
+    def _get_planning_exams(self):
+        """7.1 : examens de la session triés par date puis heure."""
+        return self.exam_ids.sorted(
+            key=lambda e: (e.date or date.min, e.hour_start or 0.0)
+        )
 
 
 class ExamPlanningHistory(models.Model):

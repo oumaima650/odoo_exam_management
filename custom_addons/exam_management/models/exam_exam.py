@@ -104,6 +104,10 @@ class ExamExam(models.Model):
         store=True,
         readonly=True,
     )
+    hour_label = fields.Char(
+        string="Horaire",
+        compute="_compute_hour_label",
+    )
     responsible_id = fields.Many2one(
         comodel_name="exam.supervisor",
         string="Responsable",
@@ -115,6 +119,25 @@ class ExamExam(models.Model):
     def _compute_hour_end(self):
         for record in self:
             record.hour_end = (record.hour_start or 0.0) + (record.duration or 0.0)
+
+    def _float_to_time(self, value):
+        """Convertit une heure décimale (ex. 8.5) en libellé HH:MM."""
+        if value is None:
+            return ""
+        hours = int(value)
+        minutes = int(round((value - hours) * 60))
+        return "%02d:%02d" % (hours, minutes)
+
+    @api.depends("hour_start", "hour_end")
+    def _compute_hour_label(self):
+        for record in self:
+            if not record.hour_start and not record.hour_end:
+                record.hour_label = ""
+            else:
+                record.hour_label = "%s - %s" % (
+                    record._float_to_time(record.hour_start),
+                    record._float_to_time(record.hour_end),
+                )
 
     @api.depends("group_ids.effectif")
     def _compute_effectif(self):
@@ -144,6 +167,19 @@ class ExamExam(models.Model):
         start = base + timedelta(hours=self.hour_start or 0.0)
         end = base + timedelta(hours=self.hour_end or 0.0)
         return start, end
+
+    def _get_groups_label(self):
+        return ", ".join(self.group_ids.mapped("name"))
+
+    def _get_rooms_label(self):
+        return ", ".join(
+            "%s (%s)" % (line.room_id.code, line.student_count)
+            for line in self.room_line_ids
+        )
+
+    def _get_supervisors_label(self):
+        names = self.room_line_ids.mapped("supervisor_ids").mapped("name")
+        return ", ".join(sorted(set(names)))
 
     @api.constrains("date", "hour_start", "hour_end", "slot_id", "group_ids")
     def _check_scheduling_conflicts(self):

@@ -37,6 +37,11 @@
                             string="Remettre en brouillon"
                             invisible="state == 'draft'"
                             groups="exam_management.group_exam_manager"/>
+                    <button name="%(action_report_exam_planning_general)d"
+                            type="action"
+                            string="Imprimer le planning général"
+                            invisible="state == 'draft'"
+                            groups="exam_management.group_exam_manager"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,validated,published"/>
                 </header>

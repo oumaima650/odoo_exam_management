@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 7.1 / 7.3 : Planning général de la session -->
+    <record id="action_report_exam_planning_general" model="ir.actions.report">
+        <field name="name">Planning général des examens</field>
+        <field name="model">exam.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">exam_management.report_exam_planning_general</field>
+        <field name="print_report_name">'Planning general - %s' % object.name</field>
+    </record>
+
+    <template id="report_exam_planning_general">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="session">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Planning général des examens</h2>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <strong>Session :</strong>
+                                <span t-field="session.name"/>
+                            </div>
+                            <div class="col-6">
+                                <strong>Période :</strong>
+                                <span t-field="session.date_start"/> -
+                                <span t-field="session.date_end"/>
+                            </div>
+                        </div>
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Horaire</th>
+                                    <th>Examen</th>
+                                    <th>Groupes</th>
+                                    <th>Salles</th>
+                                    <th>Surveillants</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="session._get_planning_exams()" t-as="exam">
+                                    <td><span t-field="exam.date"/></td>
+                                    <td><span t-field="exam.hour_label"/></td>
+                                    <td><span t-field="exam.name"/></td>
+                                    <td><span t-out="exam._get_groups_label()"/></td>
+                                    <td><span t-out="exam._get_rooms_label()"/></td>
+                                    <td><span t-out="exam._get_supervisors_label()"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- 7.2 / 7.3 : Planning individuel d'un intervenant -->
+    <record id="action_report_exam_planning_supervisor" model="ir.actions.report">
+        <field name="name">Planning individuel de surveillance</field>
+        <field name="model">exam.supervisor</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">exam_management.report_exam_planning_supervisor</field>
+        <field name="print_report_name">'Planning - %s' % object.name</field>
+    </record>
+
+    <template id="report_exam_planning_supervisor">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="supervisor">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Planning individuel de surveillance</h2>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <strong>Intervenant :</strong>
+                                <span t-field="supervisor.name"/>
+                            </div>
+                            <div class="col-6">
+                                <strong>Matricule :</strong>
+                                <span t-field="supervisor.matricule"/>
+                            </div>
+                        </div>
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Horaire</th>
+                                    <th>Examen</th>
+                                    <th>Salle</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="supervisor._get_planning_lines()" t-as="line">
+                                    <td><span t-field="line.exam_id.date"/></td>
+                                    <td><span t-field="line.exam_id.hour_label"/></td>
+                                    <td><span t-field="line.exam_id.name"/></td>
+                                    <td><span t-field="line.room_id.code"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

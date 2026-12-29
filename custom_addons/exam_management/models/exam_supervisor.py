@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from datetime import date
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
@@ -57,6 +59,13 @@ class ExamSupervisor(models.Model):
         "UNIQUE (matricule)",
         "Le matricule de l'intervenant doit être unique.",
     )
+
+    def _get_planning_lines(self):
+        """7.2 : surveillances de l'intervenant triées par date puis heure."""
+        self.ensure_one()
+        return self.supervision_ids.sorted(
+            key=lambda l: (l.exam_id.date or date.min, l.exam_id.hour_start or 0.0)
+        )
 
 
 class ExamSupervisorUnavailability(models.Model):
