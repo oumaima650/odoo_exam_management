@@ -91,6 +91,7 @@
                 <field name="group_ids"/>
                 <field name="filiere"/>
                 <field name="niveau"/>
+                <field name="semester"/>
                 <field name="date"/>
                 <field name="responsible_id"/>
                 <filter name="filter_normal" string="Examen normal"

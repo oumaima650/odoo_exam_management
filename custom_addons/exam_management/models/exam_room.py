@@ -50,6 +50,14 @@ class ExamRoom(models.Model):
         "Le code de la salle doit être unique.",
     )
 
+    @api.constrains("capacity")
+    def _check_capacity(self):
+        for record in self:
+            if record.capacity <= 0:
+                raise ValidationError(
+                    "La capacité de la salle doit être supérieure à 0."
+                )
+
 
 class ExamRoomUnavailability(models.Model):
     _name = "exam.room.unavailability"
