@@ -88,7 +88,7 @@ class ExamAutoAssignment(models.TransientModel):
         return sups.filtered(lambda s: s.id not in busy)
 
     def _supervisor_load(self, supervisor):
-        """Charge de surveillances de l'intervenant sur la session (période)."""
+        """Charge de surveillances de l'intervenant sur la session."""
         return self.env["exam.exam.room"].search_count([
             ("supervisor_ids", "in", [supervisor.id]),
             ("exam_id.session_id", "=", self.session_id.id),

@@ -65,7 +65,7 @@ class ExamSession(models.Model):
         help="0 = illimité. Valeur par défaut pour les intervenants sans limite propre.",
     )
     max_per_period = fields.Integer(
-        string="Surveillances maximum par période",
+        string="Surveillances maximum par session",
         default=0,
         help="0 = illimité. Valeur par défaut pour les intervenants sans limite propre.",
     )

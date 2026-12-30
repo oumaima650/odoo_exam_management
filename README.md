@@ -115,17 +115,17 @@ Le module dépend de `base`, `mail` (notifications et modèles d'e-mail) et `web
 | Objet | Modèle | Contenu |
 |---|---|---|
 | Salles | `exam.room` | nom, code unique, capacité, type, état, périodes d'indisponibilité |
-| Intervenants | `exam.supervisor` | nom, matricule unique, e-mail, département, type, statut, utilisateur Odoo, limites de surveillance (par jour / par période), indisponibilités |
+| Intervenants | `exam.supervisor` | nom, matricule unique, e-mail, département, type, statut, utilisateur Odoo, limites de surveillance (par jour / par session), indisponibilités |
 | Matières | `exam.subject` | intitulé, code unique |
 | Groupes | `exam.group` | groupe, filière, niveau, effectif |
-| Sessions | `exam.session` | intitulé, dates de début et de fin, règles d'affectation (min/max surveillants par salle, quotas par jour / période, temps de repos), état du planning (Brouillon / Validé / Publié), historique des changements d'état, notifications envoyées |
+| Sessions | `exam.session` | intitulé, dates de début et de fin, règles d'affectation (min/max surveillants par salle, quotas par jour / session, temps de repos), état du planning (Brouillon / Validé / Publié), historique des changements d'état, notifications envoyées |
 | Créneaux horaires | `exam.slot` | date et heure de début/fin (datetimes), rattaché à une session |
 | Examens | `exam.exam` | intitulé, session, matière, groupes, semestre, type, durée, responsable, consignes |
 | Affectations | `exam.exam.room` | salle, effectif placé et surveillants par examen |
 | Historique d'état | `exam.planning.history` | trace des passages Brouillon / Validé / Publié (utilisateur, date) |
 | Affectation automatique | `exam.auto.assignment` | assistant de proposition (salles + surveillants) et compte rendu |
 | Notifications | `exam.notification.log` | journal des envois (canal, statut, motif, message lié) |
-| Règles | `exam.session` | règles d'affectation définies par session : min/max surveillants par salle, quotas par jour / période, temps de repos |
+| Règles | `exam.session` | règles d'affectation définies par session : min/max surveillants par salle, quotas par jour / session, temps de repos |
 
 **Calculs automatiques sur les examens** (`exam.exam`) :
 
@@ -139,7 +139,7 @@ Le module dépend de `base`, `mail` (notifications et modèles d'e-mail) et `web
 - Vérification de la capacité des salles et respect des indisponibilités (salles
   et intervenants).
 - Règles d'affectation définies **par session** (onglet « Règles d'affectation ») :
-  nombre min/max de surveillants par salle, quota par jour / par période, temps
+  nombre min/max de surveillants par salle, quota par jour / par session, temps
   de repos entre deux surveillances.
 - Affectation **manuelle** (contrôles en temps réel) et **automatique**
   (examens traités par effectif décroissant, salles adaptées, surveillants les

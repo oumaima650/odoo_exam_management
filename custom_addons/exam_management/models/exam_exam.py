@@ -491,7 +491,7 @@ class ExamExamRoom(models.Model):
 
     @api.constrains("supervisor_ids", "exam_id")
     def _check_supervisor_quota(self):
-        # 4.4 : limite de surveillances par jour et par période
+        # 4.4 : limite de surveillances par jour et par session
         Line = self.env["exam.exam.room"]
         for line in self:
             exam = line.exam_id
@@ -518,7 +518,7 @@ class ExamExamRoom(models.Model):
                     ])
                     if count > max_period:
                         raise ValidationError(
-                            "%s dépasse la limite de %s surveillance(s) par période."
+                            "%s dépasse la limite de %s surveillance(s) par session."
                             % (supervisor.name, max_period)
                         )
 

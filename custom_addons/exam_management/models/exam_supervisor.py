@@ -40,7 +40,7 @@ class ExamSupervisor(models.Model):
         ondelete="set null",
     )
     max_per_day = fields.Integer(string="Max surveillances / jour", default=0)
-    max_per_period = fields.Integer(string="Max surveillances / période", default=0)
+    max_per_period = fields.Integer(string="Max surveillances / session", default=0)
     unavailability_ids = fields.One2many(
         comodel_name="exam.supervisor.unavailability",
         inverse_name="supervisor_id",
