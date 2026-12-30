@@ -9,8 +9,8 @@
             <list string="Examens">
                 <field name="name"/>
                 <field name="code"/>
-                <field name="filiere"/>
-                <field name="niveau"/>
+                <field name="filiere_id"/>
+                <field name="level_id"/>
                 <field name="session_id"/>
                 <field name="slot_id"/>
                 <field name="subject_id"/>
@@ -40,12 +40,16 @@
                             <field name="session_id"/>
                             <field name="slot_id"
                                    domain="[('session_id', '=', session_id)]"/>
-                            <field name="subject_id"/>
-                            <field name="semester"/>
-                            <field name="filiere"/>
-                            <field name="niveau"/>
+                            <field name="filiere_id"/>
+                            <field name="level_id"
+                                   domain="[('id', 'in', level_ids)]"/>
+                            <field name="level_ids" invisible="1"/>
+                            <field name="subject_id"
+                                   domain="[('id', 'in', allowed_module_ids)]"/>
+                            <field name="allowed_module_ids" invisible="1"/>
                         </group>
                         <group>
+                            <field name="semester"/>
                             <field name="exam_type"/>
                             <field name="required_room_type"/>
                             <field name="responsible_id"/>
@@ -58,7 +62,9 @@
                     </group>
                     <group string="Groupes concernés">
                         <field name="group_ids" widget="many2many_tags"
-                               options="{'no_create': True}"/>
+                               options="{'no_create': True}"
+                               domain="[('filiere_id', '=', filiere_id),
+                                        ('level_id', '=', level_id)]"/>
                     </group>
                     <notebook>
                         <page string="Salles affectées">
@@ -79,6 +85,19 @@
         </field>
     </record>
 
+    <!-- Vue formulaire utilisée depuis une session : la session est implicite -->
+    <record id="view_exam_exam_form_session" model="ir.ui.view">
+        <field name="name">exam.exam.form.session</field>
+        <field name="model">exam.exam</field>
+        <field name="inherit_id" ref="view_exam_exam_form"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <field name="session_id" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+        </field>
+    </record>
+
     <!-- Vue recherche -->
     <record id="view_exam_exam_search" model="ir.ui.view">
         <field name="name">exam.exam.search</field>
@@ -89,8 +108,8 @@
                 <field name="session_id"/>
                 <field name="subject_id"/>
                 <field name="group_ids"/>
-                <field name="filiere"/>
-                <field name="niveau"/>
+                <field name="filiere_id"/>
+                <field name="level_id"/>
                 <field name="semester"/>
                 <field name="date"/>
                 <field name="responsible_id"/>
@@ -99,25 +118,15 @@
                 <filter name="filter_rattrapage" string="Rattrapage"
                         domain="[('exam_type', '=', 'rattrapage')]"/>
                 <separator/>
-                <filter name="filter_gi1" string="GI1"
-                        domain="[('niveau', '=', 'gi1')]"/>
-                <filter name="filter_gi2" string="GI2"
-                        domain="[('niveau', '=', 'gi2')]"/>
-                <filter name="filter_gi3" string="GI3"
-                        domain="[('niveau', '=', 'gi3')]"/>
-                <filter name="filter_gi4" string="GI4"
-                        domain="[('niveau', '=', 'gi4')]"/>
-                <filter name="filter_gi5" string="GI5"
-                        domain="[('niveau', '=', 'gi5')]"/>
                 <group>
                     <filter name="group_session" string="Session"
                             domain="[]" context="{'group_by': 'session_id'}"/>
                     <filter name="group_semester" string="Semestre"
                             domain="[]" context="{'group_by': 'semester'}"/>
                     <filter name="group_filiere" string="Filière"
-                            domain="[]" context="{'group_by': 'filiere'}"/>
+                            domain="[]" context="{'group_by': 'filiere_id'}"/>
                     <filter name="group_niveau" string="Niveau"
-                            domain="[]" context="{'group_by': 'niveau'}"/>
+                            domain="[]" context="{'group_by': 'level_id'}"/>
                     <filter name="group_group" string="Groupe"
                             domain="[]" context="{'group_by': 'group_ids'}"/>
                     <filter name="group_subject" string="Matière"
@@ -138,8 +147,8 @@
                 <field name="name"/>
                 <field name="session_id"/>
                 <field name="slot_id"/>
-                <field name="filiere"/>
-                <field name="niveau"/>
+                <field name="filiere_id"/>
+                <field name="level_id"/>
             </calendar>
         </field>
     </record>

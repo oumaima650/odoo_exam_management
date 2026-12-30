@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Vue liste -->
+    <record id="view_exam_level_list" model="ir.ui.view">
+        <field name="name">exam.level.list</field>
+        <field name="model">exam.level</field>
+        <field name="arch" type="xml">
+            <list string="Niveaux">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire -->
+    <record id="view_exam_level_form" model="ir.ui.view">
+        <field name="name">exam.level.form</field>
+        <field name="model">exam.level</field>
+        <field name="arch" type="xml">
+            <form string="Niveau">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="sequence"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue recherche -->
+    <record id="view_exam_level_search" model="ir.ui.view">
+        <field name="name">exam.level.search</field>
+        <field name="model">exam.level</field>
+        <field name="arch" type="xml">
+            <search string="Niveaux">
+                <field name="name"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_exam_level" model="ir.actions.act_window">
+        <field name="name">Niveaux</field>
+        <field name="res_model">exam.level</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez votre premier niveau d'études.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_exam_level"
+              name="Niveaux"
+              parent="menu_exam_config_settings"
+              action="action_exam_level"
+              sequence="10"/>
+
+</odoo>

@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- Menu racine « Configuration » (les règles d'affectation sont
-         désormais définies session par session). -->
+    <!-- Menu racine « Configuration » : niveaux, filières, modules.
+         Accessible au Responsable et à l'administrateur. Les règles
+         d'affectation sont définies session par session. -->
     <record id="menu_exam_config_settings" model="ir.ui.menu">
         <field name="name">Configuration</field>
         <field name="parent_id" ref="menu_exam_root"/>
         <field name="sequence">70</field>
         <field name="action" eval="False"/>
-        <field name="group_ids" eval="[(4, ref('base.group_system'))]"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system'), ref('exam_management.group_exam_manager')])]"/>
     </record>
 
 </odoo>

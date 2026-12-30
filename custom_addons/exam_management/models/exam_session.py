@@ -189,11 +189,44 @@ class ExamSession(models.Model):
         self._log_state_change(self.state, "draft")
         self.state = "draft"
 
+    def action_open_auto_assign(self):
+        """Ouvre l'assistant d'affectation automatique pour cette session."""
+        self.ensure_one()
+        return {
+            "name": "Affectation automatique",
+            "type": "ir.actions.act_window",
+            "res_model": "exam.auto.assignment",
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "target": "new",
+            "context": {"default_session_id": self.id},
+        }
+
     def _get_planning_exams(self):
         """7.1 : examens de la session triés par date puis heure."""
         return self.exam_ids.sorted(
             key=lambda e: (e.date or date.min, e.hour_start or 0.0)
         )
+
+    def action_create_exam(self):
+        """Ouvre le modal de création d'examen depuis la fiche session.
+
+        La session est enregistrée automatiquement (comportement standard d'un
+        bouton d'objet), ce qui persiste ses créneaux horaires : ils sont alors
+        proposés dans le champ « Créneau » du formulaire, sans devoir enregistrer
+        la session au préalable. La session reste implicite (champ masqué).
+        """
+        self.ensure_one()
+        view = self.env.ref("exam_management.view_exam_exam_form_session")
+        return {
+            "name": "Créer un examen",
+            "type": "ir.actions.act_window",
+            "res_model": "exam.exam",
+            "view_mode": "form",
+            "views": [(view.id, "form")],
+            "target": "new",
+            "context": {"default_session_id": self.id},
+        }
 
 
 class ExamPlanningHistory(models.Model):

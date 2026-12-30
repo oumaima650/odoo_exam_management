@@ -5,29 +5,38 @@
         <field name="model">exam.auto.assignment</field>
         <field name="arch" type="xml">
             <form string="Affectation automatique">
+                <field name="state" invisible="1"/>
                 <sheet>
+                    <field name="session_id" invisible="1"/>
                     <group>
-                        <field name="session_id"/>
                         <field name="summary"/>
                     </group>
-                    <field name="line_ids" readonly="1">
-                        <list decoration-success="status == 'planned'"
+                    <field name="line_ids" readonly="state != 'proposed'">
+                        <list editable="bottom" create="false"
+                              decoration-success="status == 'planned'"
                               decoration-danger="status == 'unplanned'">
-                            <field name="exam_id"/>
-                            <field name="effectif"/>
-                            <field name="status"/>
-                            <field name="date"/>
-                            <field name="slot_id"/>
-                            <field name="room_names"/>
-                            <field name="supervisor_names"/>
-                            <field name="reason"/>
+                            <field name="exam_id" readonly="1"/>
+                            <field name="effectif" readonly="1"/>
+                            <field name="status" readonly="1"/>
+                            <field name="slot_id"
+                                   domain="[('session_id', '=', parent.session_id)]"/>
+                            <field name="date" readonly="1"/>
+                            <field name="room_ids" widget="many2many_tags"
+                                   domain="[('state', '=', 'available')]"/>
+                            <field name="supervisor_ids" widget="many2many_tags"
+                                   domain="[('status', '=', 'active')]"/>
+                            <field name="reason" readonly="1"/>
                         </list>
                     </field>
                 </sheet>
                 <footer>
-                    <button name="action_assign" type="object"
-                            string="Générer la proposition" class="btn-primary"/>
-                    <button string="Fermer" class="btn-secondary" special="cancel"/>
+                    <button name="action_generate" type="object"
+                            string="Générer la proposition" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_validate" type="object"
+                            string="Valider la proposition" class="btn-primary"
+                            invisible="state != 'proposed'"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>
         </field>
@@ -39,12 +48,4 @@
         <field name="view_mode">form</field>
         <field name="target">new</field>
     </record>
-
-    <menuitem id="menu_exam_auto_assignment"
-              name="Affectation automatique"
-              parent="menu_exam_session"
-              action="action_exam_auto_assignment"
-              sequence="20"
-              groups="exam_management.group_exam_manager"/>
-
 </odoo>

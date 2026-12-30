@@ -19,6 +19,11 @@ class ExamAutoAssignment(models.TransientModel):
         string="Compte rendu",
     )
     summary = fields.Text(string="Synthèse", readonly=True)
+    state = fields.Selection(
+        selection=[("draft", "À générer"), ("proposed", "Proposition")],
+        string="État",
+        default="draft",
+    )
     planned_count = fields.Integer(
         string="Planifiés", compute="_compute_counts"
     )
@@ -194,28 +199,42 @@ class ExamAutoAssignment(models.TransientModel):
             }, None
         return None, last_reason
 
-    def _apply_placement(self, exam, placement):
-        """Écrit l'affectation ; les contrôles de la phase 4 s'appliquent (6.3)."""
+    def _apply_line(self, line):
+        """6.3 : écrit l'affectation validée ; les contrôles de la phase 4 s'appliquent."""
+        exam = line.exam_id
+        slot = line.slot_id
         try:
             with self.env.cr.savepoint():
-                start = placement["start"]
-                end = self._slot_range(placement["slot"])[1]
+                start = fields.Datetime.context_timestamp(
+                    self, slot.date_start
+                ).replace(tzinfo=None)
+                end = fields.Datetime.context_timestamp(
+                    self, slot.date_end
+                ).replace(tzinfo=None)
                 exam.write({
-                    "date": placement["date"],
-                    "slot_id": placement["slot"].id,
+                    "date": start.date(),
+                    "slot_id": slot.id,
                     "hour_start": start.hour + start.minute / 60.0,
                     "duration": (end - start).total_seconds() / 3600.0,
                 })
+                rooms = line.room_ids
+                supervisors = line.supervisor_ids
+                room_count = len(rooms) or 1
                 remaining = exam.effectif
-                for room in placement["rooms"]:
+                for index, room in enumerate(rooms):
                     count = min(remaining, room.capacity)
                     remaining -= count
-                    supervisors = placement["supervisors"].get(room.id, [])
+                    # Répartition équilibrée des surveillants sur les salles.
+                    room_supervisors = self.env["exam.supervisor"].browse([
+                        sup.id
+                        for i, sup in enumerate(supervisors)
+                        if i % room_count == index
+                    ])
                     self.env["exam.exam.room"].create({
                         "exam_id": exam.id,
                         "room_id": room.id,
                         "student_count": count,
-                        "supervisor_ids": [(6, 0, [s.id for s in supervisors])],
+                        "supervisor_ids": [(6, 0, room_supervisors.ids)],
                     })
             return True, None
         except (ValidationError, UserError, AccessError) as error:
@@ -229,20 +248,35 @@ class ExamAutoAssignment(models.TransientModel):
             "status": status,
         }
         if placement:
-            names = sorted({s.name for group in placement["supervisors"].values() for s in group})
+            supervisors = self.env["exam.supervisor"]
+            for group in placement["supervisors"].values():
+                supervisors |= group
             vals.update({
                 "date": placement["date"],
                 "slot_id": placement["slot"].id,
-                "room_names": ", ".join(r.code for r in placement["rooms"]),
-                "supervisor_names": ", ".join(names),
+                "room_ids": [(6, 0, [r.id for r in placement["rooms"]])],
+                "supervisor_ids": [(6, 0, supervisors.ids)],
             })
         if reason:
             vals["reason"] = reason
         return vals
 
-    def action_assign(self):
-        # 6.4 : la session reste en brouillon, le Responsable corrige ensuite
+    def _reopen(self):
+        """Rouvre l'assistant (remplace le dialogue courant)."""
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": self._name,
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "target": "new",
+        }
+
+    def action_generate(self):
+        """6.1-6.2 : construit une proposition sans rien appliquer."""
         self.ensure_one()
+        if not self.session_id:
+            raise UserError("Veuillez sélectionner une session.")
         self.line_ids.unlink()
         Line = self.env["exam.auto.assignment.line"]
         exams = self.session_id.exam_ids.filtered(lambda e: not e.room_line_ids)
@@ -252,28 +286,42 @@ class ExamAutoAssignment(models.TransientModel):
         for exam in exams:
             placement, reason = self._find_placement(exam)
             if placement:
-                ok, error = self._apply_placement(exam, placement)
-                if ok:
-                    planned += 1
-                    Line.create(self._line_vals(exam, "planned", placement=placement))
-                else:
-                    Line.create(self._line_vals(exam, "unplanned", reason=error))
+                planned += 1
+                Line.create(self._line_vals(exam, "planned", placement=placement))
             else:
                 Line.create(self._line_vals(exam, "unplanned", reason=reason))
         total = len(exams)
         self.summary = (
-            "%s examen(s) à planifier : %s planifié(s), %s non planifié(s). "
-            "La proposition reste en brouillon."
+            "%s examen(s) à planifier : %s proposition(s), %s non planifié(s). "
+            "Corrigez la proposition si besoin, puis validez-la."
             % (total, planned, total - planned)
         )
-        return {
-            "type": "ir.actions.act_window",
-            "res_model": self._name,
-            "res_id": self.id,
-            "view_mode": "form",
-            "target": "current",
-            "context": self.env.context,
-        }
+        self.state = "proposed"
+        return self._reopen()
+
+    def action_validate(self):
+        """6.3 : applique la proposition (corrigée ou non)."""
+        self.ensure_one()
+        errors = []
+        applied = 0
+        for line in self.line_ids:
+            if line.status != "planned":
+                continue
+            if not line.slot_id:
+                errors.append("%s : aucun créneau sélectionné." % line.exam_id.name)
+                continue
+            ok, error = self._apply_line(line)
+            if ok:
+                applied += 1
+            else:
+                errors.append("%s : %s" % (line.exam_id.name, error))
+        if errors:
+            self.summary = (
+                "%s affectation(s) appliquée(s), %s en échec :\n- %s"
+                % (applied, len(errors), "\n- ".join(errors))
+            )
+            return self._reopen()
+        return {"type": "ir.actions.act_window_close"}
 
 
 class ExamAutoAssignmentLine(models.TransientModel):
@@ -302,6 +350,16 @@ class ExamAutoAssignmentLine(models.TransientModel):
     )
     date = fields.Date(string="Date")
     slot_id = fields.Many2one(comodel_name="exam.slot", string="Créneau")
-    room_names = fields.Char(string="Salles")
-    supervisor_names = fields.Char(string="Surveillants")
+    room_ids = fields.Many2many(comodel_name="exam.room", string="Salles")
+    supervisor_ids = fields.Many2many(
+        comodel_name="exam.supervisor", string="Surveillants"
+    )
     reason = fields.Text(string="Motif")
+
+    @api.onchange("slot_id")
+    def _onchange_slot_id(self):
+        # La date proposée suit le créneau choisi.
+        if self.slot_id and self.slot_id.date_start:
+            self.date = fields.Datetime.context_timestamp(
+                self, self.slot_id.date_start
+            ).date()

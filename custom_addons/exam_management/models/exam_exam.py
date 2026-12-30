@@ -28,11 +28,7 @@ class ExamExam(models.Model):
         required=True,
         ondelete="restrict",
     )
-    code = fields.Char(
-        string="Code",
-        related="subject_id.code",
-        store=True,
-    )
+    code = fields.Char(string="Code")
     group_ids = fields.Many2many(
         comodel_name="exam.group",
         string="Groupes",
@@ -63,17 +59,25 @@ class ExamExam(models.Model):
         ],
         string="Semestre",
     )
-    filiere = fields.Char(string="Filière")
-    niveau = fields.Selection(
-        selection=[
-            ("gi1", "GI1"),
-            ("gi2", "GI2"),
-            ("gi3", "GI3"),
-            ("gi4", "GI4"),
-            ("gi5", "GI5"),
-            ("other", "Autre"),
-        ],
+    filiere_id = fields.Many2one(
+        comodel_name="exam.filiere",
+        string="Filière",
+        ondelete="restrict",
+    )
+    level_id = fields.Many2one(
+        comodel_name="exam.level",
         string="Niveau",
+        ondelete="restrict",
+    )
+    level_ids = fields.Many2many(
+        comodel_name="exam.level",
+        string="Niveaux de la filière",
+        compute="_compute_level_ids",
+    )
+    allowed_module_ids = fields.Many2many(
+        comodel_name="exam.subject",
+        string="Modules du niveau",
+        compute="_compute_allowed_module_ids",
     )
     required_room_type = fields.Selection(
         selection=[
@@ -181,6 +185,90 @@ class ExamExam(models.Model):
         for record in self:
             record.effectif = sum(record.group_ids.mapped("effectif"))
 
+    # --- Filière / niveau : listes dépendantes ---------------------------
+
+    @api.depends("filiere_id")
+    def _compute_level_ids(self):
+        # Niveaux proposés : ceux définis sur la filière choisie.
+        for exam in self:
+            exam.level_ids = exam.filiere_id.level_ids
+
+    @api.depends("filiere_id", "level_id")
+    def _compute_allowed_module_ids(self):
+        # Modules (matières) enseignés au niveau choisi dans cette filière.
+        Line = self.env["exam.filiere.level"]
+        for exam in self:
+            modules = self.env["exam.subject"]
+            if exam.filiere_id and exam.level_id:
+                line = Line.search([
+                    ("filiere_id", "=", exam.filiere_id.id),
+                    ("level_id", "=", exam.level_id.id),
+                ], limit=1)
+                modules = line.module_ids
+            exam.allowed_module_ids = modules
+
+    def _clear_incompatible_choices(self):
+        """Efface la matière et les groupes devenus incompatibles."""
+        if self.subject_id and self.subject_id not in self.allowed_module_ids:
+            self.subject_id = False
+        if self.group_ids:
+            self.group_ids = self.group_ids.filtered(
+                lambda g: g.filiere_id == self.filiere_id
+                and g.level_id == self.level_id
+            )
+
+    @api.onchange("filiere_id")
+    def _onchange_filiere_id(self):
+        # La filière change : le niveau, la matière et les groupes qui ne
+        # correspondent plus sont effacés.
+        if self.level_id and self.level_id not in self.filiere_id.level_ids:
+            self.level_id = False
+        self._clear_incompatible_choices()
+
+    @api.onchange("level_id")
+    def _onchange_level_id(self):
+        self._clear_incompatible_choices()
+
+    @api.constrains("filiere_id", "level_id", "subject_id", "group_ids")
+    def _check_filiere_level_consistency(self):
+        Line = self.env["exam.filiere.level"]
+        for exam in self:
+            if (
+                exam.filiere_id
+                and exam.level_id
+                and exam.level_id not in exam.filiere_id.level_ids
+            ):
+                raise ValidationError(
+                    "Le niveau « %s » n'appartient pas à la filière « %s »."
+                    % (exam.level_id.name, exam.filiere_id.name)
+                )
+            if exam.filiere_id and exam.level_id and exam.subject_id:
+                line = Line.search([
+                    ("filiere_id", "=", exam.filiere_id.id),
+                    ("level_id", "=", exam.level_id.id),
+                ], limit=1)
+                if exam.subject_id not in line.module_ids:
+                    raise ValidationError(
+                        "La matière « %s » n'est pas enseignée au niveau « %s » "
+                        "de la filière « %s »."
+                        % (
+                            exam.subject_id.name,
+                            exam.level_id.name,
+                            exam.filiere_id.name,
+                        )
+                    )
+            if exam.filiere_id and exam.level_id and exam.group_ids:
+                wrong = exam.group_ids.filtered(
+                    lambda g: g.filiere_id != exam.filiere_id
+                    or g.level_id != exam.level_id
+                )
+                if wrong:
+                    raise ValidationError(
+                        "Les groupes %s ne correspondent pas à la filière et au "
+                        "niveau de l'examen."
+                        % ", ".join(wrong.mapped("name"))
+                    )
+
     def _get_overlapping_exams(self):
         """Examens (hors celui-ci) dont la plage horaire chevauche la sienne."""
         self.ensure_one()
@@ -254,11 +342,16 @@ class ExamExam(models.Model):
 
     @api.onchange("slot_id")
     def _onchange_slot_id(self):
-        # La date et l'heure de début proviennent du créneau sélectionné.
+        # La date, l'heure de début et la durée proviennent du créneau choisi.
         if self.slot_id and self.slot_id.date_start:
             local = fields.Datetime.context_timestamp(self, self.slot_id.date_start)
             self.date = local.date()
             self.hour_start = local.hour + local.minute / 60.0
+            if self.slot_id.date_end:
+                end = fields.Datetime.context_timestamp(self, self.slot_id.date_end)
+                duration = (end - local).total_seconds() / 3600.0
+                if duration > 0:
+                    self.duration = duration
 
     @api.constrains("slot_id", "session_id")
     def _check_slot_session(self):

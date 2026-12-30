@@ -8,8 +8,8 @@
         <field name="arch" type="xml">
             <list string="Groupes">
                 <field name="name"/>
-                <field name="filiere"/>
-                <field name="niveau"/>
+                <field name="filiere_id"/>
+                <field name="level_id"/>
                 <field name="effectif"/>
             </list>
         </field>
@@ -25,10 +25,12 @@
                     <group>
                         <group>
                             <field name="name"/>
-                            <field name="filiere"/>
+                            <field name="filiere_id"/>
                         </group>
                         <group>
-                            <field name="niveau"/>
+                            <field name="level_id"
+                                   domain="[('id', 'in', level_ids)]"/>
+                            <field name="level_ids" invisible="1"/>
                             <field name="effectif"/>
                         </group>
                     </group>
@@ -44,13 +46,13 @@
         <field name="arch" type="xml">
             <search string="Groupes">
                 <field name="name"/>
-                <field name="filiere"/>
-                <field name="niveau"/>
+                <field name="filiere_id"/>
+                <field name="level_id"/>
                 <group>
                     <filter name="group_filiere" string="Filière"
-                            domain="[]" context="{'group_by': 'filiere'}"/>
+                            domain="[]" context="{'group_by': 'filiere_id'}"/>
                     <filter name="group_niveau" string="Niveau"
-                            domain="[]" context="{'group_by': 'niveau'}"/>
+                            domain="[]" context="{'group_by': 'level_id'}"/>
                 </group>
             </search>
         </field>

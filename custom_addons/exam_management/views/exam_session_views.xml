@@ -29,6 +29,10 @@
                             string="Valider le planning" class="oe_highlight"
                             invisible="state != 'draft'"
                             groups="exam_management.group_exam_manager"/>
+                    <button name="action_open_auto_assign" type="object"
+                            string="Affectation automatique"
+                            invisible="state != 'draft'"
+                            groups="exam_management.group_exam_manager"/>
                     <button name="action_publish" type="object"
                             string="Publier le planning" class="oe_highlight"
                             invisible="state != 'validated'"
@@ -78,8 +82,11 @@
                             </group>
                         </page>
                         <page string="Examens">
+                            <button name="action_create_exam" type="object"
+                                    string="Créer un examen"
+                                    class="btn-primary mb-2"/>
                             <field name="exam_ids">
-                                <list>
+                                <list create="false">
                                     <field name="name"/>
                                     <field name="date"/>
                                     <field name="slot_id"/>
