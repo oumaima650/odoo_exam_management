@@ -6,3 +6,5 @@ db_password = CHANGER_MOI
 addons_path = C:\Program Files\Odoo 20.0.20261021\server\odoo\addons,d:\odoo_exam_management\custom_addons
 data_dir = d:\odoo_exam_management\odoo-data
 http_port = 8070
+; Dossier contenant wkhtmltopdf.exe (nécessaire à l'impression PDF)
+bin_path = C:\Program Files\wkhtmltopdf\bin

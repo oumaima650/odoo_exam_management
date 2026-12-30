@@ -20,6 +20,8 @@ les conflits, puis diffuse les emplois du temps et notifie les intervenants.
 - Odoo 20.0 Community
 - PostgreSQL 16
 - Python 3.12 (fourni avec l'installation Windows d'Odoo)
+- [wkhtmltopdf](https://wkhtmltopdf.org/downloads.html) — version « patched Qt »,
+  requis pour l'impression PDF
 
 ## Structure du projet
 
@@ -82,6 +84,9 @@ odoo_exam_management/
    ```
 
 3. Ouvrir l'interface : http://localhost:8070
+
+> L'impression PDF nécessite **wkhtmltopdf** installé, avec le dossier `bin`
+> renseigné dans `bin_path` (déjà présent dans `odoo-dev.conf.example`).
 
 ## Installation du module dans Odoo
 
@@ -158,33 +163,19 @@ Le module dépend de `base`, `mail` (notifications et modèles d'e-mail) et `web
 - `Responsable` — gestion complète (création, modification, suppression,
   validation et publication).
 
-## Statut
+## Impression PDF et envoi des e-mails
 
-Toutes les étapes du cahier des charges sont implémentées :
+**Impression PDF** — après avoir installé `wkhtmltopdf` (build « patched Qt »),
+vérifier que `bin_path` pointe vers son dossier `bin` dans `odoo-dev.conf`, puis
+redémarrer Odoo. L'état du moteur se contrôle avec
+`env['ir.actions.report'].get_pdf_engine_state('wkhtmltopdf')` (`ok` = prêt).
 
-- **Phase 0 — Préparation de l'environnement et initialisation du module** : terminée.
-- **1.1 Gestion des salles** : terminée.
-- **1.2 Gestion des intervenants** : terminée.
-- **1.3 Rôles et droits** : terminée.
-- **1.4 Interface (listes, formulaires, menus)** : terminée.
-- **2.1 Matières et groupes** : terminée.
-- **2.2 Sessions et créneaux** : terminée.
-- **2.3 Fiche examen** : terminée.
-- **2.4 Calculs automatiques** : terminée.
-- **3.x Historique et disponibilités** : terminée.
-- **4.1 Conflits de salles et capacité** : terminée.
-- **4.2 Conflits de surveillants et de groupes** : terminée.
-- **4.3 Indisponibilités** : terminée.
-- **4.4 Règles paramétrables** : terminée.
-- **5.1 États du planning** : terminée.
-- **5.2 Contrôles avant validation** : terminée.
-- **5.3 Accès des surveillants** : terminée.
-- **6.1 à 6.4 Affectation automatique** : terminée.
-- **7.1 à 7.3 Plannings et impression** : terminée.
-- **8.1 à 8.4 Notifications et suivi** : terminée.
-
-> **Note PDF** : l'impression PDF nécessite `wkhtmltopdf`. En son absence, le
-> rendu QWeb/HTML reste disponible pour la consultation.
+**Envoi des e-mails** — configurer un serveur sortant dans
+*Paramètres → Technique → Serveurs de messagerie sortants*. En développement, un
+serveur SMTP de test local (par ex. [Mailpit](https://github.com/axllent/mailpit),
+`localhost:1025`) suffit. Les messages en file sont expédiés par le cron
+« Gestionnaire de la file d'attente e-mail » : l'instance doit donc tourner sans
+`--stop-after-init`.
 
 ## Licence
 
