@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Gestion des examens",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "category": "Education",
     "author": "Universite Abdelmalek Essaadi - ENSA",
     "summary": "Gestion et planification des examens",
@@ -31,6 +31,7 @@ surveillants, de detecter les conflits et de diffuser les emplois du temps.
         "views/exam_session_views.xml",
         "views/exam_exam_views.xml",
         "views/exam_auto_assign_views.xml",
+        "views/exam_my_planning_views.xml",
         "views/exam_notification_log_views.xml",
     ],
     "application": True,

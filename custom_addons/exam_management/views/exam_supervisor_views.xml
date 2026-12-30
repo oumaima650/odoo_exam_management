@@ -122,6 +122,7 @@
               name="Intervenants"
               parent="menu_exam_root"
               action="action_exam_supervisor"
+              groups="exam_management.group_exam_manager"
               sequence="20"/>
 
 </odoo>

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Vue liste (lecture seule) : examens publiés du surveillant connecté -->
+    <record id="view_exam_exam_list_mine" model="ir.ui.view">
+        <field name="name">exam.exam.list.mine</field>
+        <field name="model">exam.exam</field>
+        <field name="arch" type="xml">
+            <list string="Mes examens" create="false" edit="false" delete="false">
+                <header>
+                    <button name="action_print_my_planning"
+                            type="object"
+                            string="Télécharger mon planning (PDF)"/>
+                </header>
+                <field name="date"/>
+                <field name="hour_start" widget="float_time"/>
+                <field name="hour_end" widget="float_time"/>
+                <field name="subject_id"/>
+                <field name="room_label"/>
+                <field name="consignes"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire (lecture seule) -->
+    <record id="view_exam_exam_form_mine" model="ir.ui.view">
+        <field name="name">exam.exam.form.mine</field>
+        <field name="model">exam.exam</field>
+        <field name="arch" type="xml">
+            <form string="Examen" create="false" edit="false" delete="false">
+                <header>
+                    <button name="action_print_my_planning"
+                            type="object"
+                            string="Télécharger mon planning (PDF)"
+                            class="oe_highlight"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="date"/>
+                            <field name="hour_start" widget="float_time"/>
+                            <field name="hour_end" widget="float_time"/>
+                        </group>
+                        <group>
+                            <field name="subject_id"/>
+                            <field name="room_label"/>
+                            <field name="session_id"/>
+                        </group>
+                    </group>
+                    <group string="Consignes">
+                        <field name="consignes" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue recherche -->
+    <record id="view_exam_exam_search_mine" model="ir.ui.view">
+        <field name="name">exam.exam.search.mine</field>
+        <field name="model">exam.exam</field>
+        <field name="arch" type="xml">
+            <search string="Mes examens">
+                <field name="subject_id"/>
+                <field name="date"/>
+                <field name="session_id"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action : mes examens publiés -->
+    <record id="action_exam_exam_mine" model="ir.actions.act_window">
+        <field name="name">Mes examens</field>
+        <field name="res_model">exam.exam</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('session_id.state', '=', 'published')]</field>
+        <field name="search_view_id" ref="view_exam_exam_search_mine"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_exam_exam_list_mine')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_exam_exam_form_mine')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucun examen publié ne vous est affecté pour le moment.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_exam_my_planning"
+              name="Mon planning"
+              parent="menu_exam_root"
+              action="action_exam_exam_mine"
+              groups="exam_management.group_exam_supervisor"
+              sequence="1"/>
+
+</odoo>

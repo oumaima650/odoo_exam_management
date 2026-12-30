@@ -182,11 +182,13 @@
               name="Examens"
               parent="menu_exam_root"
               action="action_exam_exam"
+              groups="exam_management.group_exam_manager"
               sequence="40"/>
     <menuitem id="menu_exam_planning"
               name="Planning"
               parent="menu_exam_root"
               action="action_exam_exam_planning"
+              groups="exam_management.group_exam_manager"
               sequence="50"/>
 
 </odoo>

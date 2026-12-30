@@ -110,6 +110,7 @@
         <field name="parent_id" ref="menu_exam_root"/>
         <field name="sequence">10</field>
         <field name="action" eval="False"/>
+        <field name="group_ids" eval="[(4, ref('exam_management.group_exam_manager'))]"/>
     </record>
     <menuitem id="menu_exam_room_list"
               name="Liste des salles"

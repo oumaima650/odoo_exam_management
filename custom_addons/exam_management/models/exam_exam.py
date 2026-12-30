@@ -2,7 +2,7 @@
 from datetime import datetime, time, timedelta
 
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 
 class ExamExam(models.Model):
@@ -112,6 +112,11 @@ class ExamExam(models.Model):
         string="Horaire",
         compute="_compute_hour_label",
     )
+    room_label = fields.Char(
+        string="Salles",
+        compute="_compute_room_label",
+        help="Salles affectées à l'examen (lecture seule, utile aux intervenants).",
+    )
     responsible_id = fields.Many2one(
         comodel_name="exam.supervisor",
         string="Responsable",
@@ -179,6 +184,11 @@ class ExamExam(models.Model):
                     record._float_to_time(record.hour_start),
                     record._float_to_time(record.hour_end),
                 )
+
+    @api.depends("room_line_ids.room_id", "room_line_ids.student_count")
+    def _compute_room_label(self):
+        for record in self:
+            record.room_label = record._get_rooms_label()
 
     @api.depends("group_ids.effectif")
     def _compute_effectif(self):
@@ -305,6 +315,21 @@ class ExamExam(models.Model):
     def _get_supervisors_label(self):
         names = self.room_line_ids.mapped("supervisor_ids").mapped("name")
         return ", ".join(sorted(set(names)))
+
+    def action_print_my_planning(self):
+        """7.2 : ouvre le planning individuel PDF de l'intervenant connecté."""
+        supervisor = self.env["exam.supervisor"].search(
+            [("user_id", "=", self.env.uid)], limit=1
+        )
+        if not supervisor:
+            raise UserError(
+                "Aucune fiche intervenant n'est rattachée à votre compte. "
+                "Veuillez contacter un Responsable."
+            )
+        report = self.env.ref(
+            "exam_management.action_report_exam_planning_supervisor"
+        )
+        return report.report_action(supervisor)
 
     @api.constrains("date", "hour_start", "hour_end", "slot_id", "group_ids")
     def _check_scheduling_conflicts(self):

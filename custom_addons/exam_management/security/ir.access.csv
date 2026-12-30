@@ -5,9 +5,9 @@ access_exam_room_unavailability_supervisor,exam.room.unavailability.supervisor,e
 access_exam_room_unavailability_manager,exam.room.unavailability.manager,exam.room.unavailability,exam_management.group_exam_manager,crud,
 access_exam_room_availability_supervisor,exam.room.availability.supervisor,exam.room.availability,exam_management.group_exam_supervisor,crud,
 access_exam_room_availability_manager,exam.room.availability.manager,exam.room.availability,exam_management.group_exam_manager,crud,
-access_exam_supervisor_supervisor,exam.supervisor.supervisor,exam.supervisor,exam_management.group_exam_supervisor,r,
+access_exam_supervisor_supervisor,exam.supervisor.supervisor,exam.supervisor,exam_management.group_exam_supervisor,r,"[('user_id', '=', user.id)]"
 access_exam_supervisor_manager,exam.supervisor.manager,exam.supervisor,exam_management.group_exam_manager,crud,
-access_exam_supervisor_unavailability_supervisor,exam.supervisor.unavailability.supervisor,exam.supervisor.unavailability,exam_management.group_exam_supervisor,r,
+access_exam_supervisor_unavailability_supervisor,exam.supervisor.unavailability.supervisor,exam.supervisor.unavailability,exam_management.group_exam_supervisor,r,"[('supervisor_id.user_id', '=', user.id)]"
 access_exam_supervisor_unavailability_manager,exam.supervisor.unavailability.manager,exam.supervisor.unavailability,exam_management.group_exam_manager,crud,
 access_exam_subject_supervisor,exam.subject.supervisor,exam.subject,exam_management.group_exam_supervisor,r,
 access_exam_subject_manager,exam.subject.manager,exam.subject,exam_management.group_exam_manager,crud,
@@ -30,4 +30,5 @@ access_exam_exam_room_manager,exam.exam.room.manager,exam.exam.room,exam_managem
 access_exam_planning_history_manager,exam.planning.history.manager,exam.planning.history,exam_management.group_exam_manager,crud,
 access_exam_auto_assignment_manager,exam.auto.assignment.manager,exam.auto.assignment,exam_management.group_exam_manager,crud,
 access_exam_auto_assignment_line_manager,exam.auto.assignment.line.manager,exam.auto.assignment.line,exam_management.group_exam_manager,crud,
+access_exam_notification_log_supervisor,exam.notification.log.supervisor,exam.notification.log,exam_management.group_exam_supervisor,r,"[('supervisor_id.user_id', '=', user.id)]"
 access_exam_notification_log_manager,exam.notification.log.manager,exam.notification.log,exam_management.group_exam_manager,crud,
