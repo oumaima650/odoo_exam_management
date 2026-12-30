@@ -43,8 +43,7 @@ odoo_exam_management/
         │   ├── exam_session.py        # Sessions, créneaux, workflow, historique
         │   ├── exam_exam.py           # Examens, affectations salles/surveillants, conflits
         │   ├── exam_auto_assign.py    # Assistant d'affectation automatique
-        │   ├── exam_notification_log.py # Journal des notifications envoyées
-        │   └── res_config_settings.py # Règles paramétrables
+        │   └── exam_notification_log.py # Journal des notifications envoyées
         ├── data/
         │   └── exam_mail_templates.xml # Modèles d'e-mail (publication, modification)
         ├── report/
@@ -58,7 +57,7 @@ odoo_exam_management/
         │   ├── exam_exam_views.xml
         │   ├── exam_auto_assign_views.xml
         │   ├── exam_notification_log_views.xml
-        │   └── res_config_settings_views.xml
+        │   └── res_config_settings_views.xml # Menu « Configuration » (Matières, Groupes)
         ├── security/
         │   ├── exam_security.xml      # Catégorie, portée et rôles
         │   └── ir.access.csv          # Règles d'accès (avec domaines)
@@ -119,14 +118,14 @@ Le module dépend de `base`, `mail` (notifications et modèles d'e-mail) et `web
 | Intervenants | `exam.supervisor` | nom, matricule unique, e-mail, département, type, statut, utilisateur Odoo, limites de surveillance (par jour / par période), indisponibilités |
 | Matières | `exam.subject` | intitulé, code unique |
 | Groupes | `exam.group` | groupe, filière, niveau, effectif |
-| Sessions | `exam.session` | intitulé, dates de début et de fin, état du planning (Brouillon / Validé / Publié), historique des changements d'état, notifications envoyées |
+| Sessions | `exam.session` | intitulé, dates de début et de fin, règles d'affectation (min/max surveillants par salle, quotas par jour / période, temps de repos), état du planning (Brouillon / Validé / Publié), historique des changements d'état, notifications envoyées |
 | Créneaux horaires | `exam.slot` | date et heure de début/fin (datetimes), rattaché à une session |
 | Examens | `exam.exam` | intitulé, session, matière, groupes, semestre, type, durée, responsable, consignes |
 | Affectations | `exam.exam.room` | salle, effectif placé et surveillants par examen |
 | Historique d'état | `exam.planning.history` | trace des passages Brouillon / Validé / Publié (utilisateur, date) |
 | Affectation automatique | `exam.auto.assignment` | assistant de proposition (salles + surveillants) et compte rendu |
 | Notifications | `exam.notification.log` | journal des envois (canal, statut, motif, message lié) |
-| Règles | `res.config.settings` | quotas de surveillance, temps de repos, min/max surveillants par salle |
+| Règles | `exam.session` | règles d'affectation définies par session : min/max surveillants par salle, quotas par jour / période, temps de repos |
 
 **Calculs automatiques sur les examens** (`exam.exam`) :
 
@@ -139,8 +138,9 @@ Le module dépend de `base`, `mail` (notifications et modèles d'e-mail) et `web
   dates/heures).
 - Vérification de la capacité des salles et respect des indisponibilités (salles
   et intervenants).
-- Règles paramétrables : nombre min/max de surveillants par salle, quota par
-  jour / par période, temps de repos entre deux surveillances.
+- Règles d'affectation définies **par session** (onglet « Règles d'affectation ») :
+  nombre min/max de surveillants par salle, quota par jour / par période, temps
+  de repos entre deux surveillances.
 - Affectation **manuelle** (contrôles en temps réel) et **automatique**
   (examens traités par effectif décroissant, salles adaptées, surveillants les
   moins chargés, compte rendu des examens non planifiés).

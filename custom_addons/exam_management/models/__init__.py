@@ -7,4 +7,3 @@ from . import exam_session
 from . import exam_exam
 from . import exam_auto_assign
 from . import exam_notification_log
-from . import res_config_settings

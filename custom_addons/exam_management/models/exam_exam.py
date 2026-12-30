@@ -472,22 +472,11 @@ class ExamExamRoom(models.Model):
                         "l'examen." % supervisor.name
                     )
 
-    def _get_rules(self):
-        """Règles paramétrables (Paramètres > Examens)."""
-        params = self.env["ir.config_parameter"].sudo()
-        return {
-            "min": params.get_int("exam_management.min_supervisors_per_room", 0),
-            "max": params.get_int("exam_management.max_supervisors_per_room", 2),
-            "max_day": params.get_int("exam_management.default_max_per_day", 0),
-            "max_period": params.get_int("exam_management.default_max_per_period", 0),
-            "rest": params.get_float("exam_management.rest_time_hours", 0.0),
-        }
-
     @api.constrains("supervisor_ids", "room_id", "exam_id")
     def _check_supervisors_per_room(self):
         # 4.4 : nombre minimal et maximal de surveillants par salle
-        rules = self._get_rules()
         for line in self:
+            rules = line.exam_id.session_id._get_rules()
             count = len(line.supervisor_ids)
             if rules["max"] and count > rules["max"]:
                 raise ValidationError(
@@ -503,10 +492,10 @@ class ExamExamRoom(models.Model):
     @api.constrains("supervisor_ids", "exam_id")
     def _check_supervisor_quota(self):
         # 4.4 : limite de surveillances par jour et par période
-        rules = self._get_rules()
         Line = self.env["exam.exam.room"]
         for line in self:
             exam = line.exam_id
+            rules = exam.session_id._get_rules()
             if not exam.date:
                 continue
             for supervisor in line.supervisor_ids:
@@ -536,11 +525,11 @@ class ExamExamRoom(models.Model):
     @api.constrains("supervisor_ids", "exam_id")
     def _check_supervisor_rest(self):
         # 4.4 : temps de repos minimum entre deux surveillances
-        rules = self._get_rules()
-        if not rules["rest"]:
-            return
         Line = self.env["exam.exam.room"]
         for line in self:
+            rules = line.exam_id.session_id._get_rules()
+            if not rules["rest"]:
+                continue
             start, end = line.exam_id._get_time_range()
             if start is None:
                 continue

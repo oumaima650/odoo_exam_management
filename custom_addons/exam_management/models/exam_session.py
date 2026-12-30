@@ -48,6 +48,44 @@ class ExamSession(models.Model):
         string="Notifications envoyées",
     )
 
+    # --- 4.4 : règles d'affectation propres à la session ----------------
+    min_supervisors_per_room = fields.Integer(
+        string="Surveillants minimum par salle",
+        default=0,
+        help="0 = pas de minimum. Nombre minimal de surveillants exigé par salle.",
+    )
+    max_supervisors_per_room = fields.Integer(
+        string="Surveillants maximum par salle",
+        default=2,
+        help="0 = pas de maximum.",
+    )
+    max_per_day = fields.Integer(
+        string="Surveillances maximum par jour",
+        default=0,
+        help="0 = illimité. Valeur par défaut pour les intervenants sans limite propre.",
+    )
+    max_per_period = fields.Integer(
+        string="Surveillances maximum par période",
+        default=0,
+        help="0 = illimité. Valeur par défaut pour les intervenants sans limite propre.",
+    )
+    rest_time_hours = fields.Float(
+        string="Repos minimum entre deux surveillances (heures)",
+        default=0.0,
+        help="0 = pas de contrainte de repos.",
+    )
+
+    def _get_rules(self):
+        """4.4 : règles d'affectation définies sur la session."""
+        self.ensure_one()
+        return {
+            "min": self.min_supervisors_per_room,
+            "max": self.max_supervisors_per_room,
+            "max_day": self.max_per_day,
+            "max_period": self.max_per_period,
+            "rest": self.rest_time_hours,
+        }
+
     @api.constrains("date_start", "date_end")
     def _check_dates(self):
         for record in self:

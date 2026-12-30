@@ -152,7 +152,7 @@ class ExamAutoAssignment(models.TransientModel):
     def _find_placement(self, exam):
         """Cherche un créneau, des salles et des surveillants."""
         session = self.session_id
-        rules = self.env["exam.exam.room"]._get_rules()
+        rules = session._get_rules()
         if exam.effectif <= 0:
             return None, "Effectif nul : aucun groupe concerné par l'examen."
         if not session.slot_ids:

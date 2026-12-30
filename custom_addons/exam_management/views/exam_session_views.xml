@@ -64,6 +64,19 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Règles d'affectation">
+                            <group>
+                                <group string="Surveillants par salle">
+                                    <field name="max_supervisors_per_room"/>
+                                    <field name="min_supervisors_per_room"/>
+                                </group>
+                                <group string="Limites de surveillance">
+                                    <field name="max_per_day"/>
+                                    <field name="max_per_period"/>
+                                    <field name="rest_time_hours" widget="float_time"/>
+                                </group>
+                            </group>
+                        </page>
                         <page string="Examens">
                             <field name="exam_ids">
                                 <list>
