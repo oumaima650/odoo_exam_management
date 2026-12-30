@@ -173,11 +173,11 @@
               name="Examens"
               parent="menu_exam_root"
               action="action_exam_exam"
-              sequence="60"/>
+              sequence="40"/>
     <menuitem id="menu_exam_planning"
               name="Planning"
               parent="menu_exam_root"
               action="action_exam_exam_planning"
-              sequence="70"/>
+              sequence="50"/>
 
 </odoo>

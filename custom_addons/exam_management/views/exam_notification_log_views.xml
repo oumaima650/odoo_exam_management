@@ -74,6 +74,6 @@
               parent="menu_exam_root"
               action="action_exam_notification_log"
               groups="exam_management.group_exam_manager"
-              sequence="130"/>
+              sequence="60"/>
 
 </odoo>

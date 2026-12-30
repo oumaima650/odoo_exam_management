@@ -71,8 +71,8 @@
     <!-- Menu -->
     <menuitem id="menu_exam_group"
               name="Groupes"
-              parent="menu_exam_root"
+              parent="menu_exam_config_settings"
               action="action_exam_group"
-              sequence="40"/>
+              sequence="30"/>
 
 </odoo>

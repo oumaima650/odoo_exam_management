@@ -56,6 +56,8 @@ class ExamSession(models.Model):
                     "La date de fin de la session doit être postérieure ou égale "
                     "à la date de début."
                 )
+            # Revalider les créneaux si la période de la session est modifiée.
+            record.slot_ids._check_within_session()
 
     # --- 5.1 : workflow du planning -------------------------------------
 
@@ -189,22 +191,81 @@ class ExamPlanningHistory(models.Model):
 class ExamSlot(models.Model):
     _name = "exam.slot"
     _description = "Créneau horaire"
-    _order = "session_id, hour_start"
+    _order = "session_id, date_start"
 
-    name = fields.Char(string="Libellé", required=True)
     session_id = fields.Many2one(
         comodel_name="exam.session",
         string="Session",
         required=True,
         ondelete="cascade",
     )
-    hour_start = fields.Float(string="Heure de début", required=True)
-    hour_end = fields.Float(string="Heure de fin", required=True)
+    date_start = fields.Datetime(string="Date début", required=True)
+    date_end = fields.Datetime(string="Date fin", required=True)
+    display_name = fields.Char(
+        string="Créneau",
+        compute="_compute_display_name",
+    )
 
-    @api.constrains("hour_start", "hour_end")
-    def _check_hours(self):
+    _slot_uniq = models.Constraint(
+        "UNIQUE (session_id, date_start, date_end)",
+        "Ce créneau existe déjà pour cette session.",
+    )
+
+    def _get_slot_label(self):
+        """Libellé « 15/02/2027 09:00 - 11:00 » (fuseau de l'utilisateur)."""
+        self.ensure_one()
+        if not self.date_start or not self.date_end:
+            return ""
+        start = fields.Datetime.context_timestamp(self, self.date_start)
+        end = fields.Datetime.context_timestamp(self, self.date_end)
+        if start.date() == end.date():
+            return "%s %s - %s" % (
+                start.strftime("%d/%m/%Y"),
+                start.strftime("%H:%M"),
+                end.strftime("%H:%M"),
+            )
+        return "%s %s - %s %s" % (
+            start.strftime("%d/%m/%Y"),
+            start.strftime("%H:%M"),
+            end.strftime("%d/%m/%Y"),
+            end.strftime("%H:%M"),
+        )
+
+    @api.depends("date_start", "date_end")
+    def _compute_display_name(self):
         for record in self:
-            if record.hour_end <= record.hour_start:
+            record.display_name = record._get_slot_label()
+
+    @api.constrains("date_start", "date_end")
+    def _check_dates(self):
+        for record in self:
+            if (
+                record.date_start
+                and record.date_end
+                and record.date_end <= record.date_start
+            ):
                 raise ValidationError(
-                    "L'heure de fin doit être postérieure à l'heure de début."
+                    "La date de fin du créneau doit être postérieure à sa date de "
+                    "début."
+                )
+
+    @api.constrains("date_start", "date_end", "session_id")
+    def _check_within_session(self):
+        # La période de la session est interprétée dans le fuseau de l'utilisateur,
+        # dernier jour inclus.
+        for record in self:
+            session = record.session_id
+            if not session or not record.date_start or not record.date_end:
+                continue
+            start = fields.Datetime.context_timestamp(record, record.date_start).date()
+            end = fields.Datetime.context_timestamp(record, record.date_end).date()
+            if session.date_start and start < session.date_start:
+                raise ValidationError(
+                    "Le créneau doit rester dans la période de la session "
+                    "(début au plus tôt le %s)." % session.date_start
+                )
+            if session.date_end and end > session.date_end:
+                raise ValidationError(
+                    "Le créneau doit rester dans la période de la session "
+                    "(fin au plus tard le %s)." % session.date_end
                 )

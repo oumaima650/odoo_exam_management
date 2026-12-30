@@ -42,9 +42,9 @@
 
     <menuitem id="menu_exam_auto_assignment"
               name="Affectation automatique"
-              parent="menu_exam_root"
+              parent="menu_exam_session"
               action="action_exam_auto_assignment"
-              sequence="75"
+              sequence="20"
               groups="exam_management.group_exam_manager"/>
 
 </odoo>

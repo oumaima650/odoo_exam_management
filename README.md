@@ -120,7 +120,7 @@ Le module dépend de `base`, `mail` (notifications et modèles d'e-mail) et `web
 | Matières | `exam.subject` | intitulé, code unique |
 | Groupes | `exam.group` | groupe, filière, niveau, effectif |
 | Sessions | `exam.session` | intitulé, dates de début et de fin, état du planning (Brouillon / Validé / Publié), historique des changements d'état, notifications envoyées |
-| Créneaux horaires | `exam.slot` | libellé, heures de début/fin, rattaché à une session |
+| Créneaux horaires | `exam.slot` | date et heure de début/fin (datetimes), rattaché à une session |
 | Examens | `exam.exam` | intitulé, session, matière, groupes, semestre, type, durée, responsable, consignes |
 | Affectations | `exam.exam.room` | salle, effectif placé et surveillants par examen |
 | Historique d'état | `exam.planning.history` | trace des passages Brouillon / Validé / Publié (utilisateur, date) |

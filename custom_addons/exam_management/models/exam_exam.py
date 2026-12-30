@@ -244,6 +244,53 @@ class ExamExam(models.Model):
             exam.room_line_ids._check_supervisor_quota()
             exam.room_line_ids._check_supervisor_rest()
 
+    # --- Créneau de la session ------------------------------------------
+
+    @api.onchange("session_id")
+    def _onchange_session_id(self):
+        # Le créneau choisi doit appartenir à la session de l'examen.
+        if self.slot_id and self.slot_id.session_id != self.session_id:
+            self.slot_id = False
+
+    @api.onchange("slot_id")
+    def _onchange_slot_id(self):
+        # La date et l'heure de début proviennent du créneau sélectionné.
+        if self.slot_id and self.slot_id.date_start:
+            local = fields.Datetime.context_timestamp(self, self.slot_id.date_start)
+            self.date = local.date()
+            self.hour_start = local.hour + local.minute / 60.0
+
+    @api.constrains("slot_id", "session_id")
+    def _check_slot_session(self):
+        for exam in self:
+            if exam.slot_id and exam.slot_id.session_id != exam.session_id:
+                raise ValidationError(
+                    "Le créneau « %s » n'appartient pas à la session de l'examen."
+                    % exam.slot_id.display_name
+                )
+
+    @api.constrains("slot_id", "date", "hour_start", "duration")
+    def _check_within_slot(self):
+        # Un examen ne peut pas dépasser le créneau horaire sélectionné.
+        for exam in self:
+            if not exam.slot_id or not exam.date:
+                continue
+            slot_start = fields.Datetime.context_timestamp(
+                exam, exam.slot_id.date_start
+            ).replace(tzinfo=None)
+            slot_end = fields.Datetime.context_timestamp(
+                exam, exam.slot_id.date_end
+            ).replace(tzinfo=None)
+            start = datetime.combine(exam.date, time.min) + timedelta(
+                hours=exam.hour_start or 0.0
+            )
+            end = start + timedelta(hours=exam.duration or 0.0)
+            if start < slot_start or end > slot_end:
+                raise ValidationError(
+                    "L'examen « %s » dépasse le créneau horaire sélectionné (%s)."
+                    % (exam.name, exam.slot_id.display_name)
+                )
+
 
 class ExamExamRoom(models.Model):
     _name = "exam.exam.room"

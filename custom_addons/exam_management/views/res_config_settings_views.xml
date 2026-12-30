@@ -38,11 +38,18 @@
         <field name="context">{'module': 'exam_management'}</field>
     </record>
 
-    <menuitem id="menu_exam_config_settings"
-              name="Configuration"
-              parent="menu_exam_root"
+    <record id="menu_exam_config_settings" model="ir.ui.menu">
+        <field name="name">Configuration</field>
+        <field name="parent_id" ref="menu_exam_root"/>
+        <field name="sequence">70</field>
+        <field name="action" eval="False"/>
+        <field name="group_ids" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+    <menuitem id="menu_exam_config_settings_params"
+              name="Paramètres"
+              parent="menu_exam_config_settings"
               action="action_exam_config_settings"
-              sequence="90"
+              sequence="10"
               groups="base.group_system"/>
 
 </odoo>

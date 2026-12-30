@@ -59,9 +59,8 @@
                         <page string="Créneaux horaires">
                             <field name="slot_ids">
                                 <list editable="bottom">
-                                    <field name="name"/>
-                                    <field name="hour_start" widget="float_time"/>
-                                    <field name="hour_end" widget="float_time"/>
+                                    <field name="date_start"/>
+                                    <field name="date_end"/>
                                 </list>
                             </field>
                         </page>
@@ -138,10 +137,16 @@
     </record>
 
     <!-- Menu -->
-    <menuitem id="menu_exam_session"
-              name="Sessions"
-              parent="menu_exam_root"
+    <record id="menu_exam_session" model="ir.ui.menu">
+        <field name="name">Sessions</field>
+        <field name="parent_id" ref="menu_exam_root"/>
+        <field name="sequence">30</field>
+        <field name="action" eval="False"/>
+    </record>
+    <menuitem id="menu_exam_session_list"
+              name="Liste des sessions"
+              parent="menu_exam_session"
               action="action_exam_session"
-              sequence="50"/>
+              sequence="10"/>
 
 </odoo>

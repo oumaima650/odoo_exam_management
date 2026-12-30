@@ -105,9 +105,15 @@
     <menuitem id="menu_exam_root"
               name="Gestion des examens"
               sequence="10"/>
-    <menuitem id="menu_exam_room"
-              name="Salles"
-              parent="menu_exam_root"
+    <record id="menu_exam_room" model="ir.ui.menu">
+        <field name="name">Salles</field>
+        <field name="parent_id" ref="menu_exam_root"/>
+        <field name="sequence">10</field>
+        <field name="action" eval="False"/>
+    </record>
+    <menuitem id="menu_exam_room_list"
+              name="Liste des salles"
+              parent="menu_exam_room"
               action="action_exam_room"
               sequence="10"/>
 
@@ -145,8 +151,8 @@
 
     <menuitem id="menu_exam_room_availability"
               name="Salles disponibles"
-              parent="menu_exam_root"
+              parent="menu_exam_room"
               action="action_exam_room_availability"
-              sequence="15"/>
+              sequence="20"/>
 
 </odoo>
