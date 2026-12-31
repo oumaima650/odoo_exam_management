@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- Vue liste -->
+    <!-- Vue liste (Suivi des notifications - lecture seule) -->
     <record id="view_exam_notification_log_list" model="ir.ui.view">
         <field name="name">exam.notification.log.list</field>
         <field name="model">exam.notification.log</field>
         <field name="arch" type="xml">
-            <list string="Notifications envoyées">
+            <list string="Notifications envoyées"
+                  create="false" edit="false" delete="false">
                 <field name="send_date"/>
                 <field name="name"/>
                 <field name="supervisor_id"/>
@@ -19,6 +20,35 @@
                        decoration-danger="status == 'failed'"/>
                 <field name="user_id"/>
             </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire (Suivi des notifications - lecture seule) -->
+    <record id="view_exam_notification_log_form" model="ir.ui.view">
+        <field name="name">exam.notification.log.form</field>
+        <field name="model">exam.notification.log</field>
+        <field name="arch" type="xml">
+            <form string="Notification" create="false" edit="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="send_date"/>
+                            <field name="name"/>
+                            <field name="supervisor_id"/>
+                            <field name="session_id"/>
+                        </group>
+                        <group>
+                            <field name="reason"/>
+                            <field name="notification_type"/>
+                            <field name="status"/>
+                            <field name="user_id"/>
+                        </group>
+                    </group>
+                    <group string="Détail">
+                        <field name="note"/>
+                    </group>
+                </sheet>
+            </form>
         </field>
     </record>
 
@@ -61,6 +91,10 @@
         <field name="name">Suivi des notifications</field>
         <field name="res_model">exam.notification.log</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_exam_notification_log_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_exam_notification_log_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_exam_notification_log_form')})]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 Aucune notification envoyée pour le moment.
@@ -79,11 +113,29 @@
                 <field name="session_id"/>
                 <field name="reason"/>
                 <field name="notification_type"/>
-                <field name="status" widget="badge"
-                       decoration-success="status == 'sent'"
-                       decoration-info="status == 'queued'"
-                       decoration-danger="status == 'failed'"/>
             </list>
+        </field>
+    </record>
+
+    <!-- Vue recherche (lecture seule) : notifications de l'intervenant connecté -->
+    <record id="view_exam_notification_log_search_mine" model="ir.ui.view">
+        <field name="name">exam.notification.log.search.mine</field>
+        <field name="model">exam.notification.log</field>
+        <field name="arch" type="xml">
+            <search string="Mes notifications">
+                <field name="name"/>
+                <field name="session_id"/>
+                <filter name="filter_published" string="Publication"
+                        domain="[('reason', '=', 'published')]"/>
+                <filter name="filter_modified" string="Modification"
+                        domain="[('reason', '=', 'modified')]"/>
+                <group>
+                    <filter name="group_reason" string="Motif"
+                            domain="[]" context="{'group_by': 'reason'}"/>
+                    <filter name="group_session" string="Session"
+                            domain="[]" context="{'group_by': 'session_id'}"/>
+                </group>
+            </search>
         </field>
     </record>
 
@@ -103,7 +155,6 @@
                         <group>
                             <field name="reason"/>
                             <field name="notification_type"/>
-                            <field name="status"/>
                         </group>
                     </group>
                     <group string="Détail">
@@ -120,6 +171,7 @@
         <field name="res_model">exam.notification.log</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('supervisor_id.user_id', '=', uid)]</field>
+        <field name="search_view_id" ref="view_exam_notification_log_search_mine"/>
         <field name="view_ids" eval="[(5, 0, 0),
             (0, 0, {'view_mode': 'list', 'view_id': ref('view_exam_notification_log_list_mine')}),
             (0, 0, {'view_mode': 'form', 'view_id': ref('view_exam_notification_log_form_mine')})]"/>

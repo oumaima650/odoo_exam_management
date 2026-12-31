@@ -116,6 +116,7 @@
               name="Liste des salles"
               parent="menu_exam_room"
               action="action_exam_room"
+              groups="exam_management.group_exam_manager"
               sequence="10"/>
 
     <!-- Assistant : salles disponibles par date et par créneau -->
@@ -154,6 +155,7 @@
               name="Salles disponibles"
               parent="menu_exam_room"
               action="action_exam_room_availability"
+              groups="exam_management.group_exam_manager"
               sequence="20"/>
 
 </odoo>

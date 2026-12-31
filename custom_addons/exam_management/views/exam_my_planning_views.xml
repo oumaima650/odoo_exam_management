@@ -6,19 +6,41 @@
         <field name="name">exam.exam.list.mine</field>
         <field name="model">exam.exam</field>
         <field name="arch" type="xml">
-            <list string="Mes examens" create="false" edit="false" delete="false">
+            <list string="Mes surveillances" create="false" edit="false" delete="false">
                 <header>
                     <button name="action_print_my_planning"
                             type="object"
                             string="Télécharger mon planning (PDF)"/>
                 </header>
-                <field name="date"/>
-                <field name="hour_start" widget="float_time"/>
-                <field name="hour_end" widget="float_time"/>
+                <field name="date_start_dt" string="Début"/>
+                <field name="date_stop_dt" string="Fin"/>
+                <field name="subject_id" string="Examen"/>
+                <field name="room_label" string="Salle"/>
+                <field name="effectif" string="Étudiants"/>
+                <field name="session_id" string="Session"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue calendrier (planning de la semaine, lecture seule) -->
+    <record id="view_exam_exam_calendar_mine" model="ir.ui.view">
+        <field name="name">exam.exam.calendar.mine</field>
+        <field name="model">exam.exam</field>
+        <field name="arch" type="xml">
+            <calendar string="Mes surveillances"
+                      date_start="date_start_dt"
+                      date_stop="date_stop_dt"
+                      mode="week"
+                      create="false"
+                      edit="false"
+                      delete="false">
+                <field name="name"/>
                 <field name="subject_id"/>
                 <field name="room_label"/>
-                <field name="consignes"/>
-            </list>
+                <field name="session_id"/>
+                <field name="date_start_dt"/>
+                <field name="date_stop_dt"/>
+            </calendar>
         </field>
     </record>
 
@@ -71,12 +93,13 @@
 
     <!-- Action : mes examens publiés -->
     <record id="action_exam_exam_mine" model="ir.actions.act_window">
-        <field name="name">Mes examens</field>
+        <field name="name">Mes surveillances</field>
         <field name="res_model">exam.exam</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">calendar,list,form</field>
         <field name="domain">[('session_id.state', '=', 'published')]</field>
         <field name="search_view_id" ref="view_exam_exam_search_mine"/>
         <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'calendar', 'view_id': ref('view_exam_exam_calendar_mine')}),
             (0, 0, {'view_mode': 'list', 'view_id': ref('view_exam_exam_list_mine')}),
             (0, 0, {'view_mode': 'form', 'view_id': ref('view_exam_exam_form_mine')})]"/>
         <field name="help" type="html">
@@ -88,7 +111,7 @@
 
     <!-- Menu -->
     <menuitem id="menu_exam_my_planning"
-              name="Mon planning"
+              name="Mes surveillances"
               parent="menu_exam_root"
               action="action_exam_exam_mine"
               groups="exam_management.group_exam_supervisor"

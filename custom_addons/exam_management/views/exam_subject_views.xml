@@ -58,6 +58,7 @@
               name="Matières"
               parent="menu_exam_config_settings"
               action="action_exam_subject"
+              groups="exam_management.group_exam_manager"
               sequence="20"/>
 
 </odoo>

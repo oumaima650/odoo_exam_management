@@ -162,6 +162,98 @@ class TestExamConfig(TransactionCase):
 
 
 @tagged("post_install", "-at_install")
+class TestExamLevelSemesters(TransactionCase):
+    """Semestres autorisés d'un niveau (S1→S10) et cohérence avec le semestre
+    choisi sur l'examen."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tz="UTC"))
+
+        cls.filiere = cls.env["exam.filiere"].create({"name": "Filière S"})
+        cls.level = cls.env["exam.level"].create({
+            "name": "Niveau S",
+            "allowed_semester_ids": [
+                (0, 0, {"semester": "s1"}),
+                (0, 0, {"semester": "s2"}),
+            ],
+        })
+        cls.other_level = cls.env["exam.level"].create({
+            "name": "Niveau T",
+            "allowed_semester_ids": [(0, 0, {"semester": "s7"})],
+        })
+        cls.free_level = cls.env["exam.level"].create({"name": "Niveau libre"})
+        cls.subject = cls.env["exam.subject"].create(
+            {"name": "Module S", "code": "MS"}
+        )
+        for level in (cls.level, cls.other_level, cls.free_level):
+            cls.env["exam.filiere.level"].create({
+                "filiere_id": cls.filiere.id,
+                "level_id": level.id,
+                "module_ids": [(6, 0, [cls.subject.id])],
+            })
+        cls.session = cls.env["exam.session"].create({
+            "name": "Session S",
+            "date_start": "2027-02-15",
+            "date_end": "2027-02-17",
+        })
+
+    def _base_vals(self, **extra):
+        vals = {
+            "name": "Examen S",
+            "session_id": self.session.id,
+            "filiere_id": self.filiere.id,
+            "level_id": self.level.id,
+            "subject_id": self.subject.id,
+        }
+        vals.update(extra)
+        return vals
+
+    def test_level_allowed_semester_codes(self):
+        self.assertEqual(self.level._get_allowed_semester_codes(), {"s1", "s2"})
+        self.assertEqual(self.free_level._get_allowed_semester_codes(), set())
+
+    def test_exam_allowed_semester_is_accepted(self):
+        exam = self.env["exam.exam"].create(self._base_vals(semester="s2"))
+        self.assertEqual(exam.semester, "s2")
+
+    def test_exam_forbidden_semester_is_refused(self):
+        with self.assertRaises(ValidationError):
+            self.env["exam.exam"].create(self._base_vals(semester="s5"))
+
+    def test_exam_forbidden_semester_refused_on_write(self):
+        exam = self.env["exam.exam"].create(self._base_vals(semester="s1"))
+        with self.assertRaises(ValidationError):
+            exam.write({"semester": "s9"})
+
+    def test_level_without_semester_has_no_restriction(self):
+        exam = self.env["exam.exam"].create(self._base_vals(
+            level_id=self.free_level.id, semester="s9",
+        ))
+        self.assertEqual(exam.semester, "s9")
+
+    def test_onchange_level_clears_incompatible_semester(self):
+        exam = self.env["exam.exam"].new(self._base_vals(semester="s1"))
+        # Changement de niveau : s1 n'est plus autorisé (niveau T = S7).
+        exam.level_id = self.other_level
+        exam._onchange_level_id()
+        self.assertFalse(exam.semester)
+
+    def test_onchange_level_keeps_semester_when_unrestricted(self):
+        exam = self.env["exam.exam"].new({
+            "filiere_id": self.filiere.id,
+            "level_id": self.other_level.id,
+            "subject_id": self.subject.id,
+            "semester": "s7",
+        })
+        # Le niveau libre n'autorise rien de précis : le semestre est conservé.
+        exam.level_id = self.free_level
+        exam._onchange_level_id()
+        self.assertEqual(exam.semester, "s7")
+
+
+@tagged("post_install", "-at_install")
 class TestExamOperations(TransactionCase):
     """Conflits, affectation automatique, PDF et notifications avec deux
     filières et deux niveaux."""

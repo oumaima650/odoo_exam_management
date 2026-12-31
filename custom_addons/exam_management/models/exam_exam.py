@@ -4,6 +4,8 @@ from datetime import datetime, time, timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .exam_filiere import SEMESTER_SELECTION
+
 
 class ExamExam(models.Model):
     _name = "exam.exam"
@@ -45,18 +47,7 @@ class ExamExam(models.Model):
         readonly=True,
     )
     semester = fields.Selection(
-        selection=[
-            ("s1", "S1"),
-            ("s2", "S2"),
-            ("s3", "S3"),
-            ("s4", "S4"),
-            ("s5", "S5"),
-            ("s6", "S6"),
-            ("s7", "S7"),
-            ("s8", "S8"),
-            ("s9", "S9"),
-            ("s10", "S10"),
-        ],
+        selection=SEMESTER_SELECTION,
         string="Semestre",
     )
     filiere_id = fields.Many2one(
@@ -107,6 +98,20 @@ class ExamExam(models.Model):
         compute="_compute_hour_end",
         store=True,
         readonly=True,
+    )
+    date_start_dt = fields.Datetime(
+        string="Début (date et heure)",
+        compute="_compute_planning_datetimes",
+        store=True,
+        readonly=True,
+        help="Champ technique utilisé par l'affichage calendrier.",
+    )
+    date_stop_dt = fields.Datetime(
+        string="Fin (date et heure)",
+        compute="_compute_planning_datetimes",
+        store=True,
+        readonly=True,
+        help="Champ technique utilisé par l'affichage calendrier.",
     )
     hour_label = fields.Char(
         string="Horaire",
@@ -166,6 +171,22 @@ class ExamExam(models.Model):
         for record in self:
             record.hour_end = (record.hour_start or 0.0) + (record.duration or 0.0)
 
+    @api.depends("date", "hour_start", "hour_end")
+    def _compute_planning_datetimes(self):
+        # Positionne l'examen dans le temps pour les vues calendrier.
+        for record in self:
+            if not record.date:
+                record.date_start_dt = False
+                record.date_stop_dt = False
+            else:
+                base = datetime.combine(record.date, time.min)
+                record.date_start_dt = base + timedelta(
+                    hours=record.hour_start or 0.0
+                )
+                record.date_stop_dt = base + timedelta(
+                    hours=record.hour_end or 0.0
+                )
+
     def _float_to_time(self, value):
         """Convertit une heure décimale (ex. 8.5) en libellé HH:MM."""
         if value is None:
@@ -217,8 +238,29 @@ class ExamExam(models.Model):
                 modules = line.module_ids
             exam.allowed_module_ids = modules
 
+    def _get_allowed_semester_codes(self):
+        """Semestres autorisés par le niveau choisi. Un ensemble vide signifie
+        « aucune restriction » (niveau sans semestre autorisé configuré)."""
+        self.ensure_one()
+        if not self.level_id:
+            return set()
+        return self.level_id._get_allowed_semester_codes()
+
+    def _is_semester_incompatible(self):
+        allowed = self._get_allowed_semester_codes()
+        return bool(allowed) and self.semester not in allowed
+
+    def _get_semester_label(self, code):
+        return dict(self._fields["semester"].selection).get(code, code)
+
+    def _get_allowed_semesters_label(self):
+        codes = sorted(self._get_allowed_semester_codes(), key=lambda c: int(c[1:]))
+        return ", ".join(self._get_semester_label(code) for code in codes)
+
     def _clear_incompatible_choices(self):
-        """Efface la matière et les groupes devenus incompatibles."""
+        """Efface la matière, les groupes et le semestre devenus incompatibles."""
+        if self.semester and self._is_semester_incompatible():
+            self.semester = False
         if self.subject_id and self.subject_id not in self.allowed_module_ids:
             self.subject_id = False
         if self.group_ids:
@@ -229,8 +271,8 @@ class ExamExam(models.Model):
 
     @api.onchange("filiere_id")
     def _onchange_filiere_id(self):
-        # La filière change : le niveau, la matière et les groupes qui ne
-        # correspondent plus sont effacés.
+        # La filière change : le niveau, la matière, les groupes et le semestre
+        # qui ne correspondent plus sont effacés.
         if self.level_id and self.level_id not in self.filiere_id.level_ids:
             self.level_id = False
         self._clear_incompatible_choices()
@@ -239,7 +281,7 @@ class ExamExam(models.Model):
     def _onchange_level_id(self):
         self._clear_incompatible_choices()
 
-    @api.constrains("filiere_id", "level_id", "subject_id", "group_ids")
+    @api.constrains("filiere_id", "level_id", "subject_id", "group_ids", "semester")
     def _check_filiere_level_consistency(self):
         Line = self.env["exam.filiere.level"]
         for exam in self:
@@ -251,6 +293,16 @@ class ExamExam(models.Model):
                 raise ValidationError(
                     "Le niveau « %s » n'appartient pas à la filière « %s »."
                     % (exam.level_id.name, exam.filiere_id.name)
+                )
+            if exam.semester and exam._is_semester_incompatible():
+                raise ValidationError(
+                    "Le semestre « %s » n'est pas autorisé pour le niveau « %s ». "
+                    "Semestres autorisés : %s."
+                    % (
+                        exam._get_semester_label(exam.semester),
+                        exam.level_id.name,
+                        exam._get_allowed_semesters_label(),
+                    )
                 )
             if exam.filiere_id and exam.level_id and exam.subject_id:
                 line = Line.search([

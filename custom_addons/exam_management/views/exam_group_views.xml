@@ -75,6 +75,7 @@
               name="Groupes"
               parent="menu_exam_config_settings"
               action="action_exam_group"
+              groups="exam_management.group_exam_manager"
               sequence="30"/>
 
 </odoo>

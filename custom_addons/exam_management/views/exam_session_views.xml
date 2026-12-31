@@ -168,6 +168,7 @@
               name="Liste des sessions"
               parent="menu_exam_session"
               action="action_exam_session"
+              groups="exam_management.group_exam_manager"
               sequence="10"/>
 
 </odoo>
