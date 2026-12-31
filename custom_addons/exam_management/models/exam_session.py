@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import json
 from datetime import date
 
 from odoo import api, fields, models
@@ -46,6 +47,14 @@ class ExamSession(models.Model):
         comodel_name="exam.notification.log",
         inverse_name="session_id",
         string="Notifications envoyées",
+    )
+    published_snapshot = fields.Text(
+        string="Instantané des surveillances (dernière publication)",
+        readonly=True,
+        copy=False,
+        help="Affectations des intervenants au moment de la dernière "
+             "publication. Sert à ne notifier que les intervenants dont "
+             "l'affectation a changé lors d'une republication.",
     )
 
     # --- 4.4 : règles d'affectation propres à la session ----------------
@@ -161,7 +170,16 @@ class ExamSession(models.Model):
             raise UserError("Seul un planning validé peut être publié.")
         self._log_state_change(self.state, "published")
         self.state = "published"
-        self._notify_supervisors()
+        changed_ids = self._get_changed_supervisor_ids()
+        if changed_ids is None:
+            # Première publication : tous les intervenants sont informés.
+            supervisors = None
+        else:
+            # Republication : seuls les intervenants dont l'affectation a
+            # changé depuis la dernière publication, y compris ceux retirés.
+            supervisors = self.env["exam.supervisor"].browse(sorted(changed_ids))
+        self._notify_supervisors(supervisors)
+        self.published_snapshot = json.dumps(self._get_supervisor_assignments())
 
     # --- 8.2 : information des intervenants à la publication ------------
 
@@ -170,14 +188,66 @@ class ExamSession(models.Model):
         self.ensure_one()
         return self.exam_ids.mapped("room_line_ids.supervisor_ids")
 
-    def _notify_supervisors(self):
-        """8.2 : envoie à chaque intervenant son planning (e-mail + notification)."""
+    def _get_supervisor_assignments(self):
+        """Instantané des affectations pour la comparaison entre publications.
+
+        Renvoie ``{id intervenant: [(id examen, id salle, date, heure début,
+        durée), ...]}``, la date et les heures décrivant la surveillance.
+        """
         self.ensure_one()
+        assignments = {}
+        for line in self.exam_ids.room_line_ids:
+            exam = line.exam_id
+            entry = [
+                exam.id,
+                line.room_id.id,
+                str(exam.date or ""),
+                round(exam.hour_start or 0.0, 4),
+                round(exam.duration or 0.0, 4),
+            ]
+            for supervisor in line.supervisor_ids:
+                assignments.setdefault(supervisor.id, []).append(entry)
+        for supervisor_id, entries in assignments.items():
+            assignments[supervisor_id] = sorted(entries)
+        return assignments
+
+    def _get_changed_supervisor_ids(self):
+        """Identifiants des intervenants dont l'affectation a changé depuis la
+        dernière publication (ajout, retrait, salle, date ou heure).
+
+        Renvoie ``None`` s'il n'y a jamais eu de publication, ce qui signifie
+        que tous les intervenants doivent être informés.
+        """
+        self.ensure_one()
+        if not self.published_snapshot:
+            return None
+        previous = {
+            int(supervisor_id): entries
+            for supervisor_id, entries
+            in json.loads(self.published_snapshot).items()
+        }
+        current = self._get_supervisor_assignments()
+        changed = set()
+        for supervisor_id in set(previous) | set(current):
+            if previous.get(supervisor_id) != current.get(supervisor_id):
+                changed.add(supervisor_id)
+        return changed
+
+    def _notify_supervisors(self, supervisors=None):
+        """8.2 : envoie à chaque intervenant concerné son planning (e-mail +
+        notification interne).
+
+        ``supervisors`` vaut ``None`` pour informer tous les intervenants de la
+        session (cas de la première publication).
+        """
+        self.ensure_one()
+        if supervisors is None:
+            supervisors = self._get_session_supervisors()
         template = self.env.ref(
             "exam_management.mail_template_supervisor_planning",
             raise_if_not_found=False,
         )
-        self._get_session_supervisors()._send_planning_notification(
+        supervisors._send_planning_notification(
             template, "published", session=self,
         )
 

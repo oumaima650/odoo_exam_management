@@ -154,6 +154,42 @@ class ExamAutoAssignment(models.TransientModel):
             index += per_room
         return result
 
+    def _find_group_clash(self, exam, start, end):
+        """Examen qui empêche de placer ``exam`` sur la plage [start, end].
+
+        Un groupe ne peut pas avoir deux examens sur le même créneau. On tient
+        compte des examens déjà affectés (toutes sessions confondues) et des
+        propositions créées lors de cette même exécution de l'assistant, afin
+        de ne jamais proposer deux examens d'un même groupe en parallèle.
+        Renvoie l'examen fautif, ou un enregistrement vide si le créneau est
+        compatible avec les groupes de l'examen.
+        """
+        groups = exam.group_ids
+        empty = self.env["exam.exam"]
+        if not groups:
+            return empty
+        candidates = self.env["exam.exam"].search([
+            ("id", "!=", exam.id),
+            ("group_ids", "in", groups.ids),
+            ("date", ">=", start.date()),
+            ("date", "<=", end.date()),
+        ])
+        for other in candidates:
+            o_start, o_end = other._get_time_range()
+            if o_start is not None and o_start < end and o_end > start:
+                return other
+        for line in self.line_ids.filtered(
+            lambda l: l.status == "planned" and l.slot_id
+        ):
+            if line.exam_id.id == exam.id:
+                continue
+            if not (line.exam_id.group_ids & groups):
+                continue
+            l_start, l_end = self._slot_range(line.slot_id)
+            if l_start < end and l_end > start:
+                return line.exam_id
+        return empty
+
     def _find_placement(self, exam):
         """Cherche un créneau, des salles et des surveillants."""
         session = self.session_id
@@ -171,6 +207,14 @@ class ExamAutoAssignment(models.TransientModel):
         )
         for slot in session.slot_ids.sorted("date_start"):
             start, _end = self._slot_range(slot)
+            clash = self._find_group_clash(exam, start, _end)
+            if clash:
+                last_reason = (
+                    "Les groupes %s de l'examen ont déjà un examen « %s » sur le "
+                    "créneau %s : placez cet examen sur un autre créneau."
+                    % (exam._get_groups_label(), clash.name, slot._get_slot_label())
+                )
+                continue
             free_rooms = self._get_free_rooms(exam, slot)
             if sum(r.capacity for r in free_rooms) < exam.effectif:
                 continue

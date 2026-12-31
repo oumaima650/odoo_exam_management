@@ -4,7 +4,11 @@ from datetime import datetime, time, timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from .exam_filiere import SEMESTER_SELECTION
+
+def _semester_sort_key(code):
+    """Clé de tri numérique d'un code semestre (« s10 » après « s9 »)."""
+    digits = (code or "")[1:]
+    return int(digits) if digits.isdigit() else 0
 
 
 class ExamExam(models.Model):
@@ -46,9 +50,12 @@ class ExamExam(models.Model):
         store=True,
         readonly=True,
     )
-    semester = fields.Selection(
-        selection=SEMESTER_SELECTION,
+    semester_id = fields.Many2one(
+        comodel_name="exam.level.semester",
         string="Semestre",
+        ondelete="restrict",
+        help="Semestre choisi parmi les semestres autorisés du niveau de "
+             "l'examen. La liste reste vide tant qu'aucun niveau n'est choisi.",
     )
     filiere_id = fields.Many2one(
         comodel_name="exam.filiere",
@@ -238,29 +245,31 @@ class ExamExam(models.Model):
                 modules = line.module_ids
             exam.allowed_module_ids = modules
 
-    def _get_allowed_semester_codes(self):
-        """Semestres autorisés par le niveau choisi. Un ensemble vide signifie
-        « aucune restriction » (niveau sans semestre autorisé configuré)."""
+    def _get_allowed_semester_ids(self):
+        """Semestres autorisés du niveau choisi, triés par numéro. La liste
+        reste vide tant qu'aucun niveau n'est choisi."""
         self.ensure_one()
         if not self.level_id:
-            return set()
-        return self.level_id._get_allowed_semester_codes()
+            return self.env["exam.level.semester"]
+        return self.level_id.allowed_semester_ids.sorted(
+            key=lambda semester: _semester_sort_key(semester.semester)
+        )
 
     def _is_semester_incompatible(self):
-        allowed = self._get_allowed_semester_codes()
-        return bool(allowed) and self.semester not in allowed
-
-    def _get_semester_label(self, code):
-        return dict(self._fields["semester"].selection).get(code, code)
+        # Le semestre doit appartenir au niveau choisi.
+        return bool(self.semester_id) and self.semester_id.level_id != self.level_id
 
     def _get_allowed_semesters_label(self):
-        codes = sorted(self._get_allowed_semester_codes(), key=lambda c: int(c[1:]))
-        return ", ".join(self._get_semester_label(code) for code in codes)
+        """Libellés des semestres autorisés du niveau, ex. « S1, S2 »."""
+        self.ensure_one()
+        return ", ".join(
+            semester.name for semester in self._get_allowed_semester_ids()
+        )
 
     def _clear_incompatible_choices(self):
         """Efface la matière, les groupes et le semestre devenus incompatibles."""
-        if self.semester and self._is_semester_incompatible():
-            self.semester = False
+        if self.semester_id and self.semester_id.level_id != self.level_id:
+            self.semester_id = False
         if self.subject_id and self.subject_id not in self.allowed_module_ids:
             self.subject_id = False
         if self.group_ids:
@@ -281,7 +290,7 @@ class ExamExam(models.Model):
     def _onchange_level_id(self):
         self._clear_incompatible_choices()
 
-    @api.constrains("filiere_id", "level_id", "subject_id", "group_ids", "semester")
+    @api.constrains("filiere_id", "level_id", "subject_id", "group_ids", "semester_id")
     def _check_filiere_level_consistency(self):
         Line = self.env["exam.filiere.level"]
         for exam in self:
@@ -294,14 +303,14 @@ class ExamExam(models.Model):
                     "Le niveau « %s » n'appartient pas à la filière « %s »."
                     % (exam.level_id.name, exam.filiere_id.name)
                 )
-            if exam.semester and exam._is_semester_incompatible():
+            if exam.semester_id and exam._is_semester_incompatible():
                 raise ValidationError(
                     "Le semestre « %s » n'est pas autorisé pour le niveau « %s ». "
                     "Semestres autorisés : %s."
                     % (
-                        exam._get_semester_label(exam.semester),
-                        exam.level_id.name,
-                        exam._get_allowed_semesters_label(),
+                        exam.semester_id.name,
+                        exam.level_id.name or "aucun",
+                        exam._get_allowed_semesters_label() or "aucun",
                     )
                 )
             if exam.filiere_id and exam.level_id and exam.subject_id:

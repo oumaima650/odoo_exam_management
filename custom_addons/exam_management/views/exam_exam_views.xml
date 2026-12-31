@@ -14,7 +14,7 @@
                 <field name="session_id"/>
                 <field name="slot_id"/>
                 <field name="subject_id"/>
-                <field name="semester"/>
+                <field name="semester_id"/>
                 <field name="date"/>
                 <field name="hour_start" widget="float_time"/>
                 <field name="hour_end" widget="float_time"/>
@@ -49,7 +49,9 @@
                             <field name="allowed_module_ids" invisible="1"/>
                         </group>
                         <group>
-                            <field name="semester"/>
+                            <field name="semester_id"
+                                   domain="[('level_id', '=', level_id)]"
+                                   options="{'no_create': True, 'no_open': True}"/>
                             <field name="exam_type"/>
                             <field name="required_room_type"/>
                             <field name="responsible_id"/>
@@ -110,7 +112,7 @@
                 <field name="group_ids"/>
                 <field name="filiere_id"/>
                 <field name="level_id"/>
-                <field name="semester"/>
+                <field name="semester_id"/>
                 <field name="date"/>
                 <field name="responsible_id"/>
                 <filter name="filter_normal" string="Examen normal"
@@ -122,7 +124,7 @@
                     <filter name="group_session" string="Session"
                             domain="[]" context="{'group_by': 'session_id'}"/>
                     <filter name="group_semester" string="Semestre"
-                            domain="[]" context="{'group_by': 'semester'}"/>
+                            domain="[]" context="{'group_by': 'semester_id'}"/>
                     <filter name="group_filiere" string="Filière"
                             domain="[]" context="{'group_by': 'filiere_id'}"/>
                     <filter name="group_niveau" string="Niveau"

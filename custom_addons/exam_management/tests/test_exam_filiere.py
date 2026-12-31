@@ -163,8 +163,8 @@ class TestExamConfig(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestExamLevelSemesters(TransactionCase):
-    """Semestres autorisés d'un niveau (S1→S10) et cohérence avec le semestre
-    choisi sur l'examen."""
+    """Semestres autorisés d'un niveau et choix du semestre de l'examen
+    (Many2one filtré sur les semestres autorisés du niveau)."""
 
     @classmethod
     def setUpClass(cls):
@@ -198,6 +198,13 @@ class TestExamLevelSemesters(TransactionCase):
             "date_start": "2027-02-15",
             "date_end": "2027-02-17",
         })
+        cls.semester_s1 = cls.level.allowed_semester_ids.filtered(
+            lambda s: s.semester == "s1"
+        )
+        cls.semester_s2 = cls.level.allowed_semester_ids.filtered(
+            lambda s: s.semester == "s2"
+        )
+        cls.semester_s7 = cls.other_level.allowed_semester_ids
 
     def _base_vals(self, **extra):
         vals = {
@@ -214,43 +221,47 @@ class TestExamLevelSemesters(TransactionCase):
         self.assertEqual(self.level._get_allowed_semester_codes(), {"s1", "s2"})
         self.assertEqual(self.free_level._get_allowed_semester_codes(), set())
 
+    def test_semester_display_name(self):
+        # Le Many2one de l'examen affiche « S1 » (champ de référence du modèle).
+        self.assertEqual(self.semester_s1.name, "S1")
+        self.assertEqual(self.semester_s1.display_name, "S1")
+
     def test_exam_allowed_semester_is_accepted(self):
-        exam = self.env["exam.exam"].create(self._base_vals(semester="s2"))
-        self.assertEqual(exam.semester, "s2")
+        exam = self.env["exam.exam"].create(
+            self._base_vals(semester_id=self.semester_s2.id)
+        )
+        self.assertEqual(exam.semester_id, self.semester_s2)
 
-    def test_exam_forbidden_semester_is_refused(self):
+    def test_exam_semester_of_other_level_is_refused(self):
+        # Le semestre S7 appartient au niveau T, pas au niveau S.
         with self.assertRaises(ValidationError):
-            self.env["exam.exam"].create(self._base_vals(semester="s5"))
+            self.env["exam.exam"].create(
+                self._base_vals(semester_id=self.semester_s7.id)
+            )
 
-    def test_exam_forbidden_semester_refused_on_write(self):
-        exam = self.env["exam.exam"].create(self._base_vals(semester="s1"))
+    def test_exam_semester_refused_on_write(self):
+        exam = self.env["exam.exam"].create(
+            self._base_vals(semester_id=self.semester_s1.id)
+        )
         with self.assertRaises(ValidationError):
-            exam.write({"semester": "s9"})
+            exam.write({"semester_id": self.semester_s7.id})
 
-    def test_level_without_semester_has_no_restriction(self):
-        exam = self.env["exam.exam"].create(self._base_vals(
-            level_id=self.free_level.id, semester="s9",
-        ))
-        self.assertEqual(exam.semester, "s9")
+    def test_level_without_semester_refuses_any_semester(self):
+        # Liste vide stricte : un niveau sans semestre autorisé n'en accepte aucun.
+        with self.assertRaises(ValidationError):
+            self.env["exam.exam"].create(self._base_vals(
+                level_id=self.free_level.id,
+                semester_id=self.semester_s7.id,
+            ))
 
     def test_onchange_level_clears_incompatible_semester(self):
-        exam = self.env["exam.exam"].new(self._base_vals(semester="s1"))
-        # Changement de niveau : s1 n'est plus autorisé (niveau T = S7).
+        exam = self.env["exam.exam"].new(
+            self._base_vals(semester_id=self.semester_s1.id)
+        )
+        # Changement de niveau : S1 n'est plus autorisé (niveau T = S7).
         exam.level_id = self.other_level
         exam._onchange_level_id()
-        self.assertFalse(exam.semester)
-
-    def test_onchange_level_keeps_semester_when_unrestricted(self):
-        exam = self.env["exam.exam"].new({
-            "filiere_id": self.filiere.id,
-            "level_id": self.other_level.id,
-            "subject_id": self.subject.id,
-            "semester": "s7",
-        })
-        # Le niveau libre n'autorise rien de précis : le semestre est conservé.
-        exam.level_id = self.free_level
-        exam._onchange_level_id()
-        self.assertEqual(exam.semester, "s7")
+        self.assertFalse(exam.semester_id)
 
 
 @tagged("post_install", "-at_install")

@@ -33,6 +33,7 @@
                                     <th>Date</th>
                                     <th>Horaire</th>
                                     <th>Examen</th>
+                                    <th>Semestre</th>
                                     <th>Groupes</th>
                                     <th>Salles</th>
                                     <th>Surveillants</th>
@@ -43,6 +44,7 @@
                                     <td><span t-field="exam.date"/></td>
                                     <td><span t-field="exam.hour_label"/></td>
                                     <td><span t-field="exam.name"/></td>
+                                    <td><span t-out="exam.semester_id.name"/></td>
                                     <td><span t-out="exam._get_groups_label()"/></td>
                                     <td><span t-out="exam._get_rooms_label()"/></td>
                                     <td><span t-out="exam._get_supervisors_label()"/></td>

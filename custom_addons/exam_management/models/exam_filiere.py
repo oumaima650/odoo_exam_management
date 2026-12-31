@@ -2,8 +2,9 @@
 from odoo import api, fields, models
 
 
-#: Référentiel fixe des semestres, partagé par le niveau (semestres autorisés)
-#: et l'examen (champ Semestre). Aucun enregistrement n'est créé pour cela.
+#: Référentiel des semestres proposés pour les « semestres autorisés » d'un
+#: niveau. L'examen ne choisit ensuite que parmi les semestres autorisés de son
+#: niveau (Many2one vers ``exam.level.semester``).
 SEMESTER_SELECTION = [
     ("s1", "S1"),
     ("s2", "S2"),
@@ -32,7 +33,7 @@ class ExamLevel(models.Model):
         inverse_name="level_id",
         string="Semestres autorisés",
         help="Semestres que les examens de ce niveau peuvent utiliser. "
-             "Si la liste est vide, aucun semestre n'est restreint.",
+             "Si la liste est vide, aucun semestre n'est proposé pour ce niveau.",
     )
 
     _name_uniq = models.Constraint(
@@ -42,13 +43,14 @@ class ExamLevel(models.Model):
 
     def _get_allowed_semester_codes(self):
         """Codes (s1, s2, ...) des semestres autorisés pour ce niveau.
-        Un ensemble vide signifie « aucune restriction »."""
+        Un ensemble vide signifie qu'aucun semestre n'est autorisé."""
         self.ensure_one()
         return set(self.allowed_semester_ids.mapped("semester"))
 
 
 class ExamLevelSemester(models.Model):
-    """Semestre autorisé pour un niveau d'études."""
+    """Semestre autorisé pour un niveau d'études. C'est la source unique du
+    champ « Semestre » des examens (Many2one filtré sur le niveau)."""
 
     _name = "exam.level.semester"
     _description = "Semestre autorisé d'un niveau"
@@ -65,11 +67,24 @@ class ExamLevelSemester(models.Model):
         string="Semestre",
         required=True,
     )
+    name = fields.Char(
+        string="Libellé",
+        compute="_compute_name",
+        store=True,
+    )
 
     _level_semester_uniq = models.Constraint(
         "UNIQUE (level_id, semester)",
         "Ce semestre est déjà autorisé pour ce niveau.",
     )
+
+    @api.depends("semester")
+    def _compute_name(self):
+        # Libellé affiché (« S1 », « S2 », ...) : ``name`` est le champ de
+        # référence du modèle, utilisé par le Many2one de l'examen.
+        labels = dict(SEMESTER_SELECTION)
+        for record in self:
+            record.name = labels.get(record.semester, record.semester or "")
 
 
 class ExamFiliere(models.Model):
