@@ -104,6 +104,7 @@
     <!-- Menus -->
     <menuitem id="menu_exam_root"
               name="Gestion des examens"
+              web_icon="exam_management,static/description/icon.png"
               sequence="10"/>
     <record id="menu_exam_room" model="ir.ui.menu">
         <field name="name">Salles</field>
