@@ -27,43 +27,64 @@ les conflits, puis diffuse les emplois du temps et notifie les intervenants.
 
 ```
 odoo_exam_management/
-├── odoo-dev.conf.example          # Modèle de configuration de développement
-├── odoo-dev.cmd                   # Lanceur de l'instance de développement
+├── .gitignore
 ├── README.md
+├── logo_module.png                # Logo source de l'icône du module
+├── odoo-dev.conf.example          # Modèle de configuration de développement
 └── custom_addons/
     └── exam_management/           # Le module Odoo
         ├── __init__.py
         ├── __manifest__.py
+        ├── data/
+        │   ├── exam_mail_templates.xml    # Modèles d'e-mail (publication, modification)
+        │   └── exam_notification_cron.xml # Tâche planifiée des notifications
+        ├── migrations/            # Scripts de mise à niveau (exécutés au -u)
+        │   ├── 1.0.1/pre-migration.py
+        │   ├── 1.0.3/post-migration.py
+        │   ├── 1.0.5/post-migration.py
+        │   └── 1.2.0/post-migration.py    # Semestre : sélection fixe -> Many2one
         ├── models/
         │   ├── __init__.py
         │   ├── exam_room.py           # Salles, indisponibilités, dispo par créneau
         │   ├── exam_supervisor.py     # Intervenants, indisponibilités, notifications
         │   ├── exam_subject.py        # Matières
+        │   ├── exam_filiere.py        # Niveaux, semestres autorisés, filières et matières
         │   ├── exam_group.py          # Groupes d'étudiants
         │   ├── exam_session.py        # Sessions, créneaux, workflow, historique
         │   ├── exam_exam.py           # Examens, affectations salles/surveillants, conflits
         │   ├── exam_auto_assign.py    # Assistant d'affectation automatique
         │   └── exam_notification_log.py # Journal des notifications envoyées
-        ├── data/
-        │   └── exam_mail_templates.xml # Modèles d'e-mail (publication, modification)
         ├── report/
         │   └── exam_planning_reports.xml # Rapports QWeb (planning général / individuel)
-        ├── views/
-        │   ├── exam_room_views.xml
-        │   ├── exam_supervisor_views.xml
-        │   ├── exam_subject_views.xml
-        │   ├── exam_group_views.xml
-        │   ├── exam_session_views.xml
-        │   ├── exam_exam_views.xml
-        │   ├── exam_auto_assign_views.xml
-        │   ├── exam_notification_log_views.xml
-        │   └── res_config_settings_views.xml # Menu « Configuration » (Matières, Groupes)
         ├── security/
         │   ├── exam_security.xml      # Catégorie, portée et rôles
         │   └── ir.access.csv          # Règles d'accès (avec domaines)
-        └── tests/
-            └── __init__.py
+        ├── static/
+        │   └── description/
+        │       └── icon.png           # Icône du module (128x128)
+        ├── tests/
+        │   ├── __init__.py
+        │   ├── test_exam_filiere.py
+        │   ├── test_exam_slot.py
+        │   └── test_exam_supervisor_access.py
+        └── views/
+            ├── exam_room_views.xml
+            ├── exam_supervisor_views.xml
+            ├── exam_subject_views.xml
+            ├── exam_group_views.xml
+            ├── exam_filiere_views.xml
+            ├── exam_level_views.xml
+            ├── exam_session_views.xml
+            ├── exam_exam_views.xml
+            ├── exam_auto_assign_views.xml
+            ├── exam_notification_log_views.xml
+            ├── exam_my_planning_views.xml
+            └── res_config_settings_views.xml # Menu « Configuration »
 ```
+
+> Les fichiers `odoo-dev.conf`, `odoo-dev.cmd` et `odoo-data/` sont propres à la
+> machine et ne sont pas versionnés (voir `.gitignore`) : ils n'apparaissent donc
+> pas dans l'arborescence ci-dessus.
 
 > **Note Odoo 20** : le fichier de droits s'appelle `ir.access.csv`
 > (`ir.model.access` a été remplacé par `ir.access` dans Odoo 20).
