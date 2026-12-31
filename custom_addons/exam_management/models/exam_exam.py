@@ -346,7 +346,13 @@ class ExamExam(models.Model):
         ])
 
     def _get_time_range(self):
-        """Plage horaire (datetime) de l'examen à partir de sa date et de ses heures."""
+        """Plage horaire (datetime) de l'examen à partir de sa date et de ses heures.
+
+        La date et les heures de l'examen sont stockées sans fuseau : la plage
+        renvoyée est donc exprimée en heure locale « murale ». Pour la comparer à
+        une indisponibilité (stockée en UTC), il faut convertir cette dernière
+        dans ce même référentiel (voir ``ExamExamRoom._get_local_unavailability_range``).
+        """
         self.ensure_one()
         if not self.date:
             return None, None
@@ -599,6 +605,21 @@ class ExamExamRoom(models.Model):
                         )
                     )
 
+    def _get_local_unavailability_range(self, unavailability):
+        """Période d'indisponibilité ramenée dans le référentiel de l'examen.
+
+        L'indisponibilité est stockée en UTC ; on la convertit en heure locale de
+        l'utilisateur connecté (comme ``ExamExam._check_within_slot`` le fait pour
+        les créneaux) afin de la comparer à ``ExamExam._get_time_range``.
+        """
+        start = fields.Datetime.context_timestamp(
+            self, unavailability.date_start
+        ).replace(tzinfo=None)
+        end = fields.Datetime.context_timestamp(
+            self, unavailability.date_end
+        ).replace(tzinfo=None)
+        return start, end
+
     @api.constrains("room_id", "exam_id")
     def _check_room_availability(self):
         # 4.3 : refuser une salle indisponible (état ou période d'indisponibilité)
@@ -613,12 +634,24 @@ class ExamExamRoom(models.Model):
             start, end = line.exam_id._get_time_range()
             if start is None:
                 continue
-            conflict = room.unavailability_ids.filtered(
-                lambda u: u.date_start <= end and u.date_end >= start
-            )
+            conflict = None
+            for unavailability in room.unavailability_ids:
+                u_start, u_end = line._get_local_unavailability_range(unavailability)
+                if u_start <= end and u_end >= start:
+                    conflict = (u_start, u_end)
+                    break
             if conflict:
+                u_start, u_end = conflict
                 raise ValidationError(
-                    "La salle %s est indisponible sur le créneau de l'examen." % room.code
+                    "Impossible : la salle %s est indisponible du %s au %s. "
+                    "Choisissez un autre créneau ou une autre salle."
+                    % (
+                        room.code,
+                        u_start.strftime("%d/%m/%Y %H:%M"),
+                        u_end.strftime("%H:%M")
+                        if u_start.date() == u_end.date()
+                        else u_end.strftime("%d/%m/%Y %H:%M"),
+                    )
                 )
 
     @api.constrains("supervisor_ids", "exam_id")
@@ -633,13 +666,26 @@ class ExamExamRoom(models.Model):
                     )
                 if start is None:
                     continue
-                conflict = supervisor.unavailability_ids.filtered(
-                    lambda u: u.date_start <= end and u.date_end >= start
-                )
+                conflict = None
+                for unavailability in supervisor.unavailability_ids:
+                    u_start, u_end = line._get_local_unavailability_range(
+                        unavailability
+                    )
+                    if u_start <= end and u_end >= start:
+                        conflict = (u_start, u_end)
+                        break
                 if conflict:
+                    u_start, u_end = conflict
                     raise ValidationError(
-                        "Le surveillant %s est indisponible sur le créneau de "
-                        "l'examen." % supervisor.name
+                        "Impossible : %s est indisponible du %s au %s. "
+                        "Choisissez un autre créneau ou un autre surveillant."
+                        % (
+                            supervisor.name,
+                            u_start.strftime("%d/%m/%Y %H:%M"),
+                            u_end.strftime("%H:%M")
+                            if u_start.date() == u_end.date()
+                            else u_end.strftime("%d/%m/%Y %H:%M"),
+                        )
                     )
 
     @api.constrains("supervisor_ids", "room_id", "exam_id")

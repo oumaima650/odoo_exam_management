@@ -216,3 +216,37 @@ class ExamSupervisorUnavailability(models.Model):
                 raise ValidationError(
                     "La date de fin doit être postérieure à la date de début."
                 )
+
+    @api.constrains("date_start", "date_end", "supervisor_id")
+    def _check_overlap_with_supervision(self):
+        """4.3 : refuser une indisponibilité qui chevauche un examen auquel
+        l'intervenant est déjà affecté, en indiquant l'examen concerné."""
+        for unavailability in self:
+            if not (unavailability.date_start and unavailability.date_end):
+                continue
+            # Indisponibilité (UTC) ramenée en heure locale, comme
+            # ExamExamRoom._get_local_unavailability_range / _check_within_slot.
+            u_start = fields.Datetime.context_timestamp(
+                unavailability, unavailability.date_start
+            ).replace(tzinfo=None)
+            u_end = fields.Datetime.context_timestamp(
+                unavailability, unavailability.date_end
+            ).replace(tzinfo=None)
+            for line in unavailability.supervisor_id.supervision_ids:
+                exam_start, exam_end = line.exam_id._get_time_range()
+                if exam_start is None:
+                    continue
+                if u_start <= exam_end and u_end >= exam_start:
+                    raise ValidationError(
+                        "Impossible : %s est indisponible du %s au %s mais est "
+                        "déjà affecté à l'examen « %s ». Choisissez une autre "
+                        "période ou retirez-le de cet examen."
+                        % (
+                            unavailability.supervisor_id.name,
+                            u_start.strftime("%d/%m/%Y %H:%M"),
+                            u_end.strftime("%H:%M")
+                            if u_start.date() == u_end.date()
+                            else u_end.strftime("%d/%m/%Y %H:%M"),
+                            line.exam_id.name,
+                        )
+                    )

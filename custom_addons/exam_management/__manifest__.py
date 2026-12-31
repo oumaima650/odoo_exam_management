@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Gestion des examens",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "category": "Education",
     "author": "Universite Abdelmalek Essaadi - ENSA",
     "summary": "Gestion et planification des examens",
